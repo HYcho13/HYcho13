@@ -289,6 +289,22 @@ def miniroom(d, bx, by, bw, bh, room=None):
     else:
         head_y = foot_y - 54
 
+    # 방 전체에 떠다니는 하트
+    nh = int(R.get("floating_hearts", 14))
+    rnd = random.Random(11)
+    cols = ["#ff6f91", "#ff8fab", "#ffb3c7", "#f48fac", "#ffffff"]
+    for n in range(nh):
+        hx = bx + 12 + rnd.random() * (bw - 24)
+        size = rnd.choice([12, 14, 16, 18, 22])
+        dur = 5 + rnd.random() * 5
+        begin = -rnd.random() * dur
+        rise = bh * (0.55 + rnd.random() * 0.45)
+        sway = rnd.choice([-1, 1]) * (6 + rnd.random() * 10)
+        add(f'<text x="{hx:.0f}" y="{by + bh + 10:.0f}" font-size="{size}" fill="{rnd.choice(cols)}" '
+            f'stroke="#f48fac" stroke-width="{0.6 if size > 12 else 0.3}" text-anchor="middle" opacity="0">♥'
+            f'<animateTransform attributeName="transform" type="translate" values="0 0;{sway:.0f} {-rise/2:.0f};0 {-rise:.0f}" '
+            f'dur="{dur:.1f}s" begin="{begin:.1f}s" repeatCount="indefinite"/>'
+            f'<animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.15;.75;1" dur="{dur:.1f}s" begin="{begin:.1f}s" repeatCount="indefinite"/></text>')
     # 떠오르는 하트
     add(f'<g font-size="13" fill="#ff6f91" text-anchor="middle">'
         f'<text x="{foot_x+24:.0f}" y="{head_y+8:.0f}">♥<animate attributeName="opacity" values="0;1;0" dur="3s" repeatCount="indefinite"/>'

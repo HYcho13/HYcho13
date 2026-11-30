@@ -7,7 +7,7 @@
 
 [profile]
 login     = "HYcho13"                     # 깃허브 아이디 (활동 데이터를 가져올 계정)
-title     = "MY-HOME"         # 맨 위 큰 제목
+title     = "Chiikawa House♥"         # 맨 위 큰 제목
 url_text  = "https://github.com/HYcho13"  # 오른쪽 위 주소
 nickname  = "HY"                          # 왼쪽 아래 이름
 gender    = "♀"                           # 이름 옆 동그라미 안 글자 (비우면 안 나옴)
@@ -68,6 +68,7 @@ note        = "♪"
 links       = "▸내 미니룸  ▸미니미설정  ▸미니룸설정"
 button      = "메인설정"
 calendar_label = "{month}월 작업"   # 벽 달력 머리 글자 ({month} = 이번 달)
+floating_hearts = 18              # 방에 떠다니는 하트 개수 (0 이면 끔)
 say         = "오늘도 열공 중 ✎"     # 말풍선에 쓸 말 (비우면 아래 자동 문구 사용)
 say_today   = "오늘의 작업 +{today} ♪"   # 말풍선 (오늘 작업이 있을 때)
 say_rest    = "오늘은 쉬는 중~"         # 미니미 말풍선 (없을 때)
@@ -81,7 +82,7 @@ empty   = "아직 방명록이 없어요. 첫 방명록을 남겨주세요 ♥"
 show    = 3                      # 보여줄 방명록 줄 수
 # 직접 쓰는 방명록 (항상 맨 위에 보여요). ["내용", "이름"] 형식, 이름을 ""로 두면 내용만 나와요
 pinned  = [
-  ["MY-HOME 에 오신 걸 환영해요 ♥", "HY"],
+  ["Chiikawa House 에 오신 걸 환영해요 ♥", "HY"],
 ]
 hide    = []                     # 방명록에서 숨길 깃허브 아이디 예: ["spam-user"]
 # 방문자 방명록 수정/삭제: 레포의 Issues 에서 그 이슈를 고치거나 Close 하면 미니홈피에서도 바뀌어요
