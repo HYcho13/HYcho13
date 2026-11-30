@@ -41,11 +41,20 @@ def sky_kind(hour):
     return "night"
 
 
-def sky_from_image(path, w, h, focus=0.5):
-    """하늘 그림을 창문 크기(w x h)에 맞게 잘라서 채운다. focus: 가로로 어느 쪽을 보여줄지 (0 왼쪽 ~ 1 오른쪽)"""
+def sky_from_image(path, w, h, focus=0.5, zoom=1.3):
+    """하늘 그림을 창문 크기(w x h)에 맞게 채운다.
+    가로는 창문의 zoom 배 크기로 맞추고, 모자라는 위/아래는 하늘 맨 윗줄/아랫줄 색으로 늘려 채움.
+    focus: 가로로 어느 쪽을 보여줄지 (0 왼쪽 ~ 1 오른쪽)"""
     src = Image.open(path).convert("RGBA")
-    sc = max(w / src.width, h / src.height)
-    rs = src.resize((max(w, round(src.width * sc)), max(h, round(src.height * sc))), Image.LANCZOS)
+    sc = w * zoom / src.width
+    rs = src.resize((max(w, round(src.width * sc)), max(1, round(src.height * sc))), Image.LANCZOS)
+    if rs.height < h:
+        pad = Image.new("RGBA", (rs.width, h))
+        top = (h - rs.height) // 2
+        pad.paste(rs.crop((0, 0, rs.width, 1)).resize((rs.width, top + 1)), (0, 0))
+        pad.paste(rs.crop((0, rs.height - 1, rs.width, rs.height)).resize((rs.width, h - top - rs.height + 1)), (0, top + rs.height - 1))
+        pad.paste(rs, (0, top))
+        rs = pad
     left = round((rs.width - w) * min(1, max(0, focus)))
     top = (rs.height - h) // 2
     return rs.crop((left, top, left + w, top + h))
@@ -152,7 +161,14 @@ def render(path, rc, d):
         si = (rc.get("sky_images") or {}).get(kind)
         si = si and os.path.join(os.path.dirname(os.path.abspath(__file__)), si)
         if si and os.path.exists(si):   # 내 하늘 그림
-            sky = sky_from_image(si, x1 - x0 + 1, y1 - y0 + 1, float((rc.get("sky_focus") or {}).get(kind, 0.5)))
+            # 창문 기울기 (첫 유리 칸 윗변). 그림도 같은 각도로 비틀어서 벽에 붙은 것처럼
+            (ax, ay), (bx_, by_) = panes[0][0], panes[0][1]
+            slope = rc.get("sky_slope", (by_ - ay) / (bx_ - ax) if bx_ != ax else 0)
+            w, h = x1 - x0 + 1, y1 - y0 + 1
+            extra = math.ceil(abs(slope) * w)
+            flat = sky_from_image(si, w, h + extra, float((rc.get("sky_focus") or {}).get(kind, 0.5)), float(rc.get("sky_zoom", 1.3)))
+            off = extra if slope > 0 else 0
+            sky = flat.transform((w, h), Image.AFFINE, (1, 0, 0, -slope, 1, off), resample=Image.BICUBIC)
         else:
             sky = draw_sky(math.ceil((x1 - x0) / ps) + 1, math.ceil((y1 - y0) / ps) + 1, kind)
             sky = sky.resize((sky.width * ps, sky.height * ps), Image.NEAREST).convert("RGBA")

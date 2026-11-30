@@ -128,6 +128,7 @@ box_height = 340                 # 미니룸 칸 높이(px). 칸 가로는 436
 bubble_at = [790, 735]           # 말풍선 위치 (캐릭터가 없을 때)
 minimi_at = [765, 728]           # 방 안 캐릭터 발 위치 (말풍선은 캐릭터 머리 위에 자동으로 붙어요)
 front_mask = "images/room_front.png"   # 캐릭터보다 앞에 보일 가구 모양 (room.png 와 같은 크기, 흰 부분이 앞으로)
+sky_zoom = 1.3                   # 하늘 그림 확대 (1 이면 그림 가로 전체가 창문에 들어감)
 sky_pixel = 4                    # 창밖 하늘 도트 크기
 # 창문 유리 칸 꼭짓점 (시간대에 따라 새벽/아침/낮/노을/저녁/밤 하늘로 바뀜)
 window_panes = [
@@ -146,8 +147,8 @@ evening = "images/sky/night.jpg"
 night   = "images/sky/night.jpg"
 
 [room_image.sky_focus]           # 그림의 가로 어느 쪽을 창문에 보여줄지 (0 왼쪽 ~ 1 오른쪽, 기본 0.5)
-evening = 0.1
-night   = 0.1
+evening = 0.15
+night   = 0.15
 
 [room_image.calendar]            # 벽 작업 달력 (최근 12주)
 x = 850                          # 왼쪽 위 모서리
