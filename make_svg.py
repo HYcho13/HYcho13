@@ -435,7 +435,11 @@ def build(d):
     room, rh = prepare_room(d)
     D = rh - 226          # 방 그림이 길면 그만큼 전체를 늘린다
     gb = C["guestbook"]
-    lines = [gb["line"].format(msg=m, who=w) if w else m for m, w in gb.get("pinned", [])]
+    lines = []
+    for p in gb.get("pinned", []):   # ["글", "이름"] 또는 ["글"] 또는 "글"
+        p = [p] if isinstance(p, str) else list(p)
+        m, w = (p + ["", ""])[:2]
+        lines.append(gb["line"].format(msg=m, who=w) if w else m)
     lines += [gb["line"].format(msg=clip(m, 46), who=w) for m, w in d.get("guests", [])]
     lines = lines[:int(gb.get("show", 3))] or [gb["empty"]]
     E = (len(lines) - 1) * 22   # 방명록 줄 수만큼 아래로 늘린다
