@@ -135,6 +135,20 @@ window_panes = [
   [[474, 245], [580, 197], [580, 395], [474, 435]],
 ]
 
+# 창밖 하늘 그림 (한국 시간 기준). 비우면 기본 도트 하늘
+# dawn 4~6시, morning 6~9시, day 9~16시, sunset 16~19시, evening 19~22시, night 22~4시
+[room_image.sky_images]
+dawn    = "images/sky/morning.jpg"
+morning = "images/sky/morning.jpg"
+day     = "images/sky/day.jpg"
+sunset  = "images/sky/sunset.jpg"
+evening = "images/sky/night.jpg"
+night   = "images/sky/night.jpg"
+
+[room_image.sky_focus]           # 그림의 가로 어느 쪽을 창문에 보여줄지 (0 왼쪽 ~ 1 오른쪽, 기본 0.5)
+evening = 0.1
+night   = 0.1
+
 [room_image.calendar]            # 벽 작업 달력 (최근 12주)
 x = 850                          # 왼쪽 위 모서리
 y = 150

@@ -7,6 +7,7 @@ config.toml 의 [room_image] 에 적은 좌표(원본 그림 픽셀 기준)를 �
   - crop         : 미니룸 칸에 보여줄 부분
 """
 import math
+import os
 import random
 
 from PIL import Image, ImageDraw
@@ -38,6 +39,16 @@ def sky_kind(hour):
     if 19 <= hour < 22:
         return "evening"
     return "night"
+
+
+def sky_from_image(path, w, h, focus=0.5):
+    """하늘 그림을 창문 크기(w x h)에 맞게 잘라서 채운다. focus: 가로로 어느 쪽을 보여줄지 (0 왼쪽 ~ 1 오른쪽)"""
+    src = Image.open(path).convert("RGBA")
+    sc = max(w / src.width, h / src.height)
+    rs = src.resize((max(w, round(src.width * sc)), max(h, round(src.height * sc))), Image.LANCZOS)
+    left = round((rs.width - w) * min(1, max(0, focus)))
+    top = (rs.height - h) // 2
+    return rs.crop((left, top, left + w, top + h))
 
 
 def draw_sky(w, h, kind, seed=3):
@@ -137,8 +148,14 @@ def render(path, rc, d):
         ys = [y for pane in panes for _, y in pane]
         x0, y0, x1, y1 = min(xs), min(ys), max(xs), max(ys)
         ps = int(rc.get("sky_pixel", 3))
-        sky = draw_sky(math.ceil((x1 - x0) / ps) + 1, math.ceil((y1 - y0) / ps) + 1, sky_kind(hour))
-        sky = sky.resize((sky.width * ps, sky.height * ps), Image.NEAREST).convert("RGBA")
+        kind = sky_kind(hour)
+        si = (rc.get("sky_images") or {}).get(kind)
+        si = si and os.path.join(os.path.dirname(os.path.abspath(__file__)), si)
+        if si and os.path.exists(si):   # 내 하늘 그림
+            sky = sky_from_image(si, x1 - x0 + 1, y1 - y0 + 1, float((rc.get("sky_focus") or {}).get(kind, 0.5)))
+        else:
+            sky = draw_sky(math.ceil((x1 - x0) / ps) + 1, math.ceil((y1 - y0) / ps) + 1, kind)
+            sky = sky.resize((sky.width * ps, sky.height * ps), Image.NEAREST).convert("RGBA")
         mask = Image.new("L", im.size, 0)
         md = ImageDraw.Draw(mask)
         for pane in panes:
