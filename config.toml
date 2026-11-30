@@ -9,7 +9,7 @@
 login     = "HYcho13"                     # 깃허브 아이디 (활동 데이터를 가져올 계정)
 title     = "Chiikawa House♥"         # 맨 위 큰 제목
 url_text  = "https://github.com/HYcho13"  # 오른쪽 위 주소
-nickname  = "HY"                          # 왼쪽 아래 이름
+nickname  = "Poop-Machine"                          # 왼쪽 아래 이름
 gender    = "♀"                           # 이름 옆 동그라미 안 글자 (비우면 안 나옴)
 contact   = "github.com/HYcho13"          # 이름 아래 주황색 글자
 intro     = ["오늘도 한 줄씩", "자라는 개발자", "^_^"]   # 사진 아래 소개글 (최대 4줄)
