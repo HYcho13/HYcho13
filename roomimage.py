@@ -155,7 +155,7 @@ def render(path, rc, d):
     if panes:
         xs = [x for pane in panes for x, _ in pane]
         ys = [y for pane in panes for _, y in pane]
-        x0, y0, x1, y1 = min(xs), min(ys), max(xs), max(ys)
+        x0, y0, x1, y1 = min(xs) - 6, min(ys) - 6, max(xs) + 6, max(ys) + 6   # 유리 가장자리까지 넉넉히
         ps = int(rc.get("sky_pixel", 3))
         kind = sky_kind(hour)
         si = (rc.get("sky_images") or {}).get(kind)
@@ -172,10 +172,14 @@ def render(path, rc, d):
         else:
             sky = draw_sky(math.ceil((x1 - x0) / ps) + 1, math.ceil((y1 - y0) / ps) + 1, kind)
             sky = sky.resize((sky.width * ps, sky.height * ps), Image.NEAREST).convert("RGBA")
-        mask = Image.new("L", im.size, 0)
-        md = ImageDraw.Draw(mask)
-        for pane in panes:
-            md.polygon([tuple(p) for p in pane], fill=255)
+        wm = rc.get("window_mask") and os.path.join(os.path.dirname(os.path.abspath(__file__)), rc["window_mask"])
+        if wm and os.path.exists(wm):   # 유리 모양 그대로 (흰 부분)
+            mask = Image.open(wm).convert("L")
+        else:
+            mask = Image.new("L", im.size, 0)
+            md = ImageDraw.Draw(mask)
+            for pane in panes:
+                md.polygon([tuple(p) for p in pane], fill=255)
         layer = Image.new("RGBA", im.size, (0, 0, 0, 0))
         layer.paste(sky, (x0, y0))
         im.paste(layer, (0, 0), mask)
