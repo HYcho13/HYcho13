@@ -306,16 +306,9 @@ def miniroom(d, bx, by, bw, bh, room=None):
         add(f'<image x="{bx}" y="{by}" width="{bw}" height="{bh}" href="{data_uri(im2, "JPEG", quality=92)}"/>')
 
         front = None
-        if rc.get("front"):   # 캐릭터보다 앞에 보여야 하는 가구 (책상 등)
-            from PIL import ImageDraw
-            m = Image.new("L", im.size, 0)
-            md = ImageDraw.Draw(m)
-            for sh in rc["front"]:
-                pts = [(x - crop[0], y - crop[1]) for x, y in sh["points"]]
-                if sh.get("shape") == "ellipse":
-                    md.ellipse([pts[0], pts[1]], fill=255)
-                else:
-                    md.polygon(pts, fill=255)
+        mask_file = rc.get("front_mask") and os.path.join(HERE, rc["front_mask"])
+        if mask_file and os.path.exists(mask_file):   # 캐릭터보다 앞에 보여야 하는 가구 (흰 부분)
+            m = Image.open(mask_file).convert("L").crop(tuple(crop))
             fr_im = im.copy()
             fr_im.putalpha(Image.composite(im.split()[3], m, m))
             bb = m.getbbox()
