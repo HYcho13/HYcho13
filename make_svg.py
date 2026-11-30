@@ -328,10 +328,10 @@ def window_fx(rc, to_screen, kind):
     if kind in ("night", "evening"):
         for n in range(6):    # 반짝이는 별 (도트 십자)
             x, y = inside()
-            big = rnd.random() < .4
-            cells = [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)] + ([(2, 0), (-2, 0), (0, 2), (0, -2)] if big else [])
-            add(f'<path d="{px_path(cells, P, x, y)}" fill="#fff4c4" opacity="0">'
-                f'{blink(.85, rnd.uniform(2.2, 3.6), -rnd.uniform(0, 3))}</path>')
+            sp = max(1, P // 2)   # 별은 효과 도트의 절반 크기로 작게
+            cells = [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)]
+            add(f'<path d="{px_path(cells, sp, x, y)}" fill="#fff4c4" opacity="0">'
+                f'{blink(.7, rnd.uniform(2.2, 3.6), -rnd.uniform(0, 3))}</path>')
         for n in range(4):    # 반딧불 (도트 한 칸 + 옅은 테두리, 칸 단위로 이동)
             x, y = inside()
             steps = [(0, 0)]
@@ -348,7 +348,7 @@ def window_fx(rc, to_screen, kind):
     elif kind == "day":
         p = polys[-1]
         sx = snap(p[0][0] + (p[1][0] - p[0][0]) * .55)
-        sy = snap(p[0][1] + (p[1][1] - p[0][1]) * .55 + 30)
+        sy = snap(p[0][1] + (p[1][1] - p[0][1]) * .55 + 16)
         R = 5
         disk = [(cx, cy) for cx in range(-R, R + 1) for cy in range(-R, R + 1) if cx * cx + cy * cy <= R * R + 1]
         rim = [(cx, cy) for cx, cy in disk if (cx + 1) ** 2 + cy ** 2 > R * R + 1 or (cx - 1) ** 2 + cy ** 2 > R * R + 1
