@@ -88,7 +88,7 @@ hide    = []                     # 방명록에서 숨길 깃허브 아이디 �
 # 방문자 방명록 수정/삭제: 레포의 Issues 에서 그 이슈를 고치거나 Close 하면 미니홈피에서도 바뀌어요
 
 [bgm]   # 뮤직 플레이어 (README 미니홈피 아래). 유튜브 링크를 넣으면 생기고, 비우면 사라져요
-url   = ""             # 예: "https://www.youtube.com/watch?v=xxxxxxxx"
+url   = "https://youtu.be/8SoWzkMO1YQ"             # 예: "https://www.youtube.com/watch?v=xxxxxxxx"
 title = ""             # 비우면 유튜브 영상 제목을 자동으로 가져와요
 label = "BGM"
 hint  = "click ▶ play"
