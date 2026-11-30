@@ -15,15 +15,15 @@ contact   = "github.com/HYcho13"          # 이름 아래 주황색 글자
 intro     = ["오늘도 한 줄씩", "자라는 개발자", "^_^"]   # 사진 아래 소개글 (최대 4줄)
 
 [header]
-today = "TODAY"      # 오늘 잔디 수 앞 글자
-total = "TOTAL"      # 올해 잔디 수 앞 글자
+today = "TODAY"      # 오늘의 작업 수 앞 글자
+total = "TOTAL"      # 올해 작업 수 앞 글자
 
 [mood]
 label  = "TODAY IS.."
 fixed  = ""            # 여기에 쓰면 항상 이 기분으로 나와요. 비우면 아래 자동 규칙
-fire   = "불타는중"     # 7일 이상 연속으로 잔디를 심었을 때
-coding = "코딩중"       # 오늘 잔디가 있을 때
-rest   = "휴식중"       # 오늘 잔디가 없을 때
+fire   = "불타는중"     # 7일 이상 연속으로 작업했을 때
+coding = "코딩중"       # 오늘 작업이 있을 때
+rest   = "휴식중"       # 오늘 작업이 없을 때
 
 [left]
 menu    = "▸EDIT  ▸HISTORY"
@@ -55,7 +55,7 @@ release      = "{repo} {tag} 출시"
 [stats]
 repos  = "레포"
 stars  = "스타"
-year   = "올해잔디"
+year   = "올해 작업"
 streak = "연속"
 streak_value = "{n}일"
 
@@ -65,8 +65,9 @@ active      = 1                  # menu 에서 파란색으로 강조할 순서 
 note        = "♪"
 links       = "▸내 미니룸  ▸미니미설정  ▸미니룸설정"
 button      = "메인설정"
+calendar_label = "{month}월 작업"   # 벽 달력 머리 글자 ({month} = 이번 달)
 say         = "오늘도 열공 중 ✎"     # 말풍선에 쓸 말 (비우면 아래 자동 문구 사용)
-say_today   = "오늘 잔디 +{today} ♪"   # 미니미 말풍선 (오늘 잔디가 있을 때)
+say_today   = "오늘의 작업 +{today} ♪"   # 말풍선 (오늘 작업이 있을 때)
 say_rest    = "오늘은 쉬는 중~"         # 미니미 말풍선 (없을 때)
 say_fire    = "{streak}일 연속! 불꽃 ♨"  # 7일 이상 연속일 때
 
@@ -113,4 +114,4 @@ window_panes = []                # 창문 유리 칸 꼭짓점들 예: [[[x1,y1]
 # height = 160
 # slope = 0.5                    # 벽 기울기 (오른쪽 벽 0.5, 왼쪽 벽 -0.5, 정면 0)
 # pixel = 4
-# label = "{month}월 잔디"
+# label = "{month}월 작업"

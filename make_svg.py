@@ -241,7 +241,7 @@ def miniroom(d, bx, by, bw, bh, room=None):
         im, an = cz.draw(d, CFG.get("room_image", {}).get("background", "#fdf1f4"))
         add(f'<image x="{bx}" y="{by}" width="{bw}" height="{bh}" style="image-rendering:pixelated" href="{data_uri(im)}"/>')
         (cx, cy), cw, chh = an["calendar"]
-        label = CFG["room"].get("calendar_label", "{month}월 잔디").format(month=d["now"].month, year=d["now"].year)
+        label = CFG["room"].get("calendar_label", "{month}월 작업").format(month=d["now"].month, year=d["now"].year)
         add(f'<text transform="matrix(1,0.5,0,1,{bx+cx:.1f},{by+cy:.1f})" x="{cw/2:.0f}" y="{chh*0.85:.0f}" '
             f'font-size="{chh*0.8:.0f}" font-weight="bold" fill="#c2335e" text-anchor="middle">{esc(label)}</text>')
         foot_x, foot_y = bx + an["bubble"][0], by + an["bubble"][1] + 54
