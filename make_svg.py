@@ -396,10 +396,13 @@ def miniroom(d, bx, by, bw, bh, room=None):
         bw_ = dwidth(say) * 6 + 22
         bx0 = int(min(foot_x + 26, bx + bw - bw_ - 6))
         top = int(head_y - 14)
+        add('<g><animateTransform attributeName="transform" type="translate" values="0 0;0 -4;0 0" '
+            'dur="3s" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1" repeatCount="indefinite"/>')
         add(f'<rect x="{bx0}" y="{top}" width="{bw_}" height="22" rx="11" fill="#fff" stroke="#f48fac"/>'
             f'<path d="M{bx0+14},{top+22} l-8,9 l15,-9 z" fill="#fff" stroke="#f48fac"/>'
             f'<rect x="{bx0+13}" y="{top+20}" width="16" height="3" fill="#fff"/>')
         text(int(bx0 + bw_ / 2), top + 15, say, 11, "#e8607f", "bold", "middle")
+        add("</g>")
     add("</g>")
     add(f'<rect x="{bx}" y="{by}" width="{bw}" height="{bh}" fill="none" stroke="#cfd6dc"/>')
 

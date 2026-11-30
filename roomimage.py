@@ -95,7 +95,7 @@ def calendar_card(recent, w, h, px_size):
     lw, lh = max(1, w // px_size), max(1, h // px_size)
     im = Image.new("RGBA", (lw, lh), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    ol = rgb("#4a3535") + (255,)
+    ol = rgb("#d995ab") + (255,)   # 테두리 (연한 핑크)
     d.rectangle([1, 2, lw - 2, lh - 2], fill=(255, 255, 255, 255), outline=ol)
     for (x, y) in [(1, 2), (lw - 2, 2), (1, lh - 2), (lw - 2, lh - 2)]:
         im.putpixel((x, y), (0, 0, 0, 0))
