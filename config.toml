@@ -89,7 +89,7 @@ guestbook = "✉ 방명록 쓰기"
 # ══════════════════════════════════════════════════════════════
 [images]
 profile = "images/profile.png"   # 왼쪽 프로필 사진/그림 (네모, 아무 크기)
-profile_focus = "right"          # 사진이 칸보다 넓을 때 어느 쪽을 보여줄지: left / right / top / bottom / center
+profile_focus = "center"          # 사진이 칸보다 넓을 때 어느 쪽을 보여줄지: left / right / top / bottom / center
 minimi  = "images/minimi.png"    # 방 안의 캐릭터 (배경 투명 PNG 추천). 없으면 캐릭터를 안 그려요
 room    = "images/room.png"      # 미니룸 전체 그림
 minimi_height = 64               # 방 안 캐릭터 높이(px)
@@ -98,20 +98,24 @@ minimi_height = 64               # 방 안 캐릭터 높이(px)
 #  내 방 그림 위에 얹는 것들 (좌표는 room.png 원본 그림의 픽셀 위치)
 # ══════════════════════════════════════════════════════════════
 [room_image]
-# 새 방 그림(images/room.png)을 넣은 뒤 좌표를 맞추면 돼요. 좌표는 room.png 원본 픽셀 기준.
-crop = []                        # 비우면 그림 전체 사용. 일부만 쓰려면 [왼쪽, 위, 오른쪽, 아래]
+# 방 그림(images/room.png) 위에 얹는 것들. 좌표는 room.png 원본 픽셀 기준 (1536 x 1024)
+crop = [165, 15, 1373, 1021]      # 비우면 그림 전체 사용. 일부만 쓰려면 [왼쪽, 위, 오른쪽, 아래]
 remove_outline = false           # 그림 바깥 흰 배경/회색 테두리를 지울지
-background = "#fdf1f4"           # 미니룸 배경색 (그림 비율이 안 맞을 때 남는 부분 색)
-box_height = 320                 # 미니룸 칸 높이(px). 칸 크기는 436 x 320
-bubble_at = [436, 380]           # 말풍선 위치 (캐릭터 머리 위)
+background = "#fdf1f4"           # 미니룸 배경색
+box_height = 340                 # 미니룸 칸 높이(px). 칸 가로는 436
+bubble_at = [790, 735]           # 말풍선 위치 (캐릭터 머리 위)
 sky_pixel = 4                    # 창밖 하늘 도트 크기
-window_panes = []                # 창문 유리 칸 꼭짓점들 예: [[[x1,y1],[x2,y2],[x3,y3],[x4,y4]], ...]
+# 창문 유리 칸 꼭짓점 (시간대에 따라 새벽/아침/낮/노을/저녁/밤 하늘로 바뀜)
+window_panes = [
+  [[302, 323], [427, 278], [427, 455], [302, 504]],
+  [[473, 261], [582, 213], [582, 392], [473, 435]],
+]
 
-# [room_image.calendar]          # 달력을 그림 위에 붙이려면 아래 # 을 지우고 위치를 적어요
-# x = 500                        # 달력 왼쪽 위 모서리
-# y = 200
-# width = 200
-# height = 160
-# slope = 0.5                    # 벽 기울기 (오른쪽 벽 0.5, 왼쪽 벽 -0.5, 정면 0)
-# pixel = 4
-# label = "{month}월 작업"
+[room_image.calendar]            # 벽 작업 달력 (최근 12주)
+x = 850                          # 왼쪽 위 모서리
+y = 150
+width = 220
+height = 172
+slope = 0.45                     # 벽 기울기 (오른쪽으로 갈수록 내려가는 정도)
+pixel = 4                        # 도트 크기
+label = "{month}월 작업"
