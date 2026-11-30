@@ -51,6 +51,8 @@ pr_merged    = "{title} 머지"
 issue        = "{title}"
 star         = "{repo} 에 스타 ★"
 release      = "{repo} {tag} 출시"
+repo_pushed  = "[{repo}] 작업 업데이트 ({date})"   # 소식이 4개가 안 될 때 최근 작업한 레포로 채움
+repo_width   = 14                 # 소식에서 레포 이름 최대 길이 (넘으면 …)
 
 [stats]
 repos  = "레포"
@@ -76,6 +78,13 @@ title   = "What friends say"
 keyword = "방명록"               # 이 단어가 제목에 들어간 이슈를 방명록으로 봐요
 line    = "{msg}  ({who})"
 empty   = "아직 방명록이 없어요. 첫 방명록을 남겨주세요 ♥"
+show    = 3                      # 보여줄 방명록 줄 수
+# 직접 쓰는 방명록 (항상 맨 위에 보여요). ["내용", "이름"] 형식, 이름을 ""로 두면 내용만 나와요
+pinned  = [
+  ["MY-HOME 에 오신 걸 환영해요 ♥", "HY"],
+]
+hide    = []                     # 방명록에서 숨길 깃허브 아이디 예: ["spam-user"]
+# 방문자 방명록 수정/삭제: 레포의 Issues 에서 그 이슈를 고치거나 Close 하면 미니홈피에서도 바뀌어요
 
 [buttons]   # README 아래 클릭 버튼 글자
 profile   = "♥ 프로필"

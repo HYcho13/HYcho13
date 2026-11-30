@@ -50,7 +50,7 @@ GQL = """query($login:String!){ user(login:$login){
     weeks{ contributionDays{ date contributionCount } } } }
   repositories(first:100, ownerAffiliations:OWNER, privacy:PUBLIC, isFork:false,
                orderBy:{field:PUSHED_AT, direction:DESC}){
-    totalCount nodes{ name stargazerCount primaryLanguage{ name color } } } } }"""
+    totalCount nodes{ name stargazerCount pushedAt primaryLanguage{ name color } } } } }"""
 
 
 def fetch(login, token):
@@ -63,30 +63,53 @@ def fetch(login, token):
     repos = u["repositories"]["nodes"]
 
     news = []
+    calls = [0]
+
+    def api(url):
+        calls[0] += 1
+        return _req(url, token) if calls[0] <= 15 else None
+
+    def short(name):
+        return clip(name, int(CFG["news"].get("repo_width", 14)))
     try:
-        for e in _req(f"https://api.github.com/users/{login}/events/public?per_page=50", token):
-            repo = e["repo"]["name"].split("/")[-1]
+        for e in _req(f"https://api.github.com/users/{login}/events/public?per_page=100", token):
+            full = e["repo"]["name"]
+            repo = short(full.split("/")[-1])
             p, t = e.get("payload", {}), e["type"]
             item = None
             if t == "PushEvent":
                 commits = p.get("commits") or []
-                if commits:
-                    item = ("commit", T["commit"].format(repo=repo, msg=commits[-1]["message"].splitlines()[0]))
+                msg = commits[-1]["message"] if commits else None
+                if not msg and p.get("head"):
+                    try:
+                        c = api(f"https://api.github.com/repos/{full}/commits/{p['head']}")
+                        msg = c and c["commit"]["message"]
+                    except Exception:
+                        msg = None
+                if msg:
+                    item = ("commit", T["commit"].format(repo=repo, msg=msg.splitlines()[0]))
                 else:
                     item = ("commit", T["commit_nomsg"].format(repo=repo))
             elif t == "CreateEvent" and p.get("ref_type") == "repository":
                 item = ("repo", T["new_repo"].format(repo=repo))
             elif t == "PullRequestEvent" and p.get("action") in ("opened", "closed"):
                 pr = p.get("pull_request", {})
-                title = pr.get("title", repo)
-                if pr.get("merged"):
+                if not pr.get("title") and pr.get("url"):
+                    try:
+                        pr = api(pr["url"]) or pr
+                    except Exception:
+                        pass
+                title = pr.get("title") or f"#{p.get('number', '')}"
+                if pr.get("merged") or pr.get("merged_at"):
                     item = ("pr", T["pr_merged"].format(title=title, repo=repo))
                 elif p["action"] == "opened":
                     item = ("pr", T["pr_opened"].format(title=title, repo=repo))
             elif t == "IssuesEvent" and p.get("action") == "opened":
+                if CFG["guestbook"]["keyword"] in p.get("issue", {}).get("title", ""):
+                    continue  # 방명록은 소식에서 뺌
                 item = ("issue", T["issue"].format(title=p.get("issue", {}).get("title", repo), repo=repo))
             elif t == "WatchEvent":
-                item = ("star", T["star"].format(repo=e["repo"]["name"]))
+                item = ("star", T["star"].format(repo=short(full)))
             elif t == "ReleaseEvent":
                 item = ("release", T["release"].format(repo=repo, tag=p.get("release", {}).get("tag_name", "")))
             if item and item not in news:
@@ -95,15 +118,24 @@ def fetch(login, token):
                 break
     except Exception as ex:
         print("events skipped:", ex)
+    # 소식이 4개가 안 되면 최근에 손댄 레포로 채움
+    for r in repos:
+        if len(news) >= 4:
+            break
+        if r.get("pushedAt"):
+            d_ = dt.datetime.fromisoformat(r["pushedAt"].replace("Z", "+00:00")).astimezone(KST)
+            item = ("repo", T["repo_pushed"].format(repo=short(r["name"]), date=d_.strftime("%m/%d")))
+            if not any(short(r["name"]) in n[1] for n in news):
+                news.append(item)
 
-    guest = None
+    guests = []
     try:
         kw = CFG["guestbook"]["keyword"]
-        for it in _req(f"https://api.github.com/repos/{login}/{login}/issues?state=all&per_page=30", token):
-            if kw in it.get("title", "") and "pull_request" not in it:
+        hide = set(CFG["guestbook"].get("hide", []))
+        for it in _req(f"https://api.github.com/repos/{login}/{login}/issues?state=open&per_page=30", token):
+            if kw in it.get("title", "") and "pull_request" not in it and it["user"]["login"] not in hide:
                 body = (it.get("body") or "").strip().splitlines()
-                guest = (body[0] if body else it["title"], it["user"]["login"])
-                break
+                guests.append((body[0] if body else it["title"], it["user"]["login"]))
     except Exception as ex:
         print("guestbook skipped:", ex)
 
@@ -122,7 +154,7 @@ def fetch(login, token):
         "book_colors": [(r["primaryLanguage"] or {}).get("color") or "#c9b8a8" for r in repos],
         "top_lang": (top[0], top[1][0]) if top else None,
         "news": news,
-        "guest": guest,
+        "guests": guests,
     }
 
 
@@ -143,7 +175,7 @@ def demo():
                  ("repo", T["new_repo"].format(repo="todo-app")),
                  ("pr", T["pr_merged"].format(title="로그인 기능 추가", repo="")),
                  ("star", T["star"].format(repo="awesome/python"))],
-        "guest": ("놀러왔어요~ 미니룸 너무 귀엽다 ♥", "friend"),
+        "guests": [("놀러왔어요~ 미니룸 너무 귀엽다 ♥", "friend"), ("작업 화이팅!", "visitor")],
     }
 
 
@@ -300,7 +332,12 @@ def build(d):
     pf = C["profile"]
     room, rh = prepare_room(d)
     D = rh - 226          # 방 그림이 길면 그만큼 전체를 늘린다
-    H = 600 + D
+    gb = C["guestbook"]
+    lines = [gb["line"].format(msg=m, who=w) if w else m for m, w in gb.get("pinned", [])]
+    lines += [gb["line"].format(msg=clip(m, 46), who=w) for m, w in d.get("guests", [])]
+    lines = lines[:int(gb.get("show", 3))] or [gb["empty"]]
+    E = (len(lines) - 1) * 22   # 방명록 줄 수만큼 아래로 늘린다
+    H = 600 + D + E
     add(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" font-family="{FONT}">')
     add('<defs>'
         '<pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse">'
@@ -315,9 +352,9 @@ def build(d):
         '<clipPath id="photo"><rect x="62" y="130" width="212" height="196"/></clipPath>'
         '</defs>')
     add(f'<rect width="{W}" height="{H}" rx="18" fill="url(#dots)"/>')
-    add(f'<rect x="12" y="12" width="814" height="{576+D}" rx="18" fill="#ffffff" stroke="#b9b9b9" stroke-width="2"/>')
-    add(f'<rect x="22" y="22" width="794" height="{556+D}" rx="14" fill="none" stroke="#8f8f8f" stroke-width="1.5" stroke-dasharray="5 4"/>')
-    add(f'<rect x="34" y="66" width="770" height="{500+D}" rx="14" fill="#e6e9ec"/>')
+    add(f'<rect x="12" y="12" width="814" height="{576+D+E}" rx="18" fill="#ffffff" stroke="#b9b9b9" stroke-width="2"/>')
+    add(f'<rect x="22" y="22" width="794" height="{556+D+E}" rx="14" fill="none" stroke="#8f8f8f" stroke-width="1.5" stroke-dasharray="5 4"/>')
+    add(f'<rect x="34" y="66" width="770" height="{500+D+E}" rx="14" fill="#e6e9ec"/>')
 
     ty = 92
     for n, t in enumerate(C["tabs"]["items"][:9]):
@@ -347,7 +384,7 @@ def build(d):
     # 왼쪽 페이지
     m = C["mood"]
     mood = m["fixed"] or (m["fire"] if d["streak"] >= 7 else m["coding"] if d["today"] else m["rest"])
-    add(f'<rect x="46" y="78" width="244" height="{476+D}" rx="12" fill="#fff" stroke="#c6cbd0"/>')
+    add(f'<rect x="46" y="78" width="244" height="{476+D+E}" rx="12" fill="#fff" stroke="#c6cbd0"/>')
     add('<rect x="62" y="94" width="212" height="26" fill="#fff" stroke="#cfd6dc"/>')
     text(70, 112, m["label"], 10, "#3a7fc1", "bold", extra='letter-spacing="1"')
     text(76 + int(dwidth(m["label"]) * 7), 112, "♥ " + mood, 13, "#e8443a", "bold")
@@ -366,24 +403,24 @@ def build(d):
     add('<rect x="62" y="130" width="212" height="196" fill="none" stroke="#dde2e6"/>')
     for n, line in enumerate(pf["intro"][:4]):
         text(168, 366 + n * 22, line, 15, "#2f8fc9", anchor="middle")
-    add(f'<line x1="62" y1="{476+D}" x2="274" y2="{476+D}" stroke="#cfd6dc"/>')
-    text(64, 470 + D, C["left"]["menu"], 10, "#3a3a3a", "bold")
-    text(274, 470 + D, d["now"].strftime(C["left"]["updated"]), 9, "#999", anchor="end")
-    text(64, 512 + D, pf["nickname"], 15, "#222", "bold")
+    add(f'<line x1="62" y1="{476+D+E}" x2="274" y2="{476+D+E}" stroke="#cfd6dc"/>')
+    text(64, 470 + D + E, C["left"]["menu"], 10, "#3a3a3a", "bold")
+    text(274, 470 + D + E, d["now"].strftime(C["left"]["updated"]), 9, "#999", anchor="end")
+    text(64, 512 + D + E, pf["nickname"], 15, "#222", "bold")
     if pf.get("gender"):
         nx = 70 + int(dwidth(pf["nickname"]) * 8.5)
-        add(f'<rect x="{nx}" y="{499+D}" width="16" height="16" rx="8" fill="#fff" stroke="#e8695f"/>')
-        text(nx + 8, 512 + D, pf["gender"], 11, "#e8695f", "bold", "middle")
-    text(64, 534 + D, pf["contact"], 12, "#e8873a")
+        add(f'<rect x="{nx}" y="{499+D+E}" width="16" height="16" rx="8" fill="#fff" stroke="#e8695f"/>')
+        text(nx + 8, 512 + D + E, pf["gender"], 11, "#e8695f", "bold", "middle")
+    text(64, 534 + D + E, pf["contact"], 12, "#e8873a")
 
-    for y in (170, 200, 430 + D, 460 + D):
+    for y in (170, 200, 430 + D + E, 460 + D + E):
         add(f'<rect x="276" y="{y}" width="56" height="13" rx="6.5" fill="url(#ring)" stroke="#7d848b"/>')
 
     # 오른쪽 페이지
-    add(f'<rect x="316" y="78" width="480" height="{476+D}" rx="12" fill="#fff" stroke="#c6cbd0"/>')
-    add(f'<rect x="778" y="90" width="12" height="{452+D}" fill="#eef1f3" stroke="#d5dadf"/>'
+    add(f'<rect x="316" y="78" width="480" height="{476+D+E}" rx="12" fill="#fff" stroke="#c6cbd0"/>')
+    add(f'<rect x="778" y="90" width="12" height="{452+D+E}" fill="#eef1f3" stroke="#d5dadf"/>'
         '<rect x="779" y="104" width="10" height="70" fill="#d5dbe0"/>'
-        f'<path d="M781,99 l3,-4 l3,4 z M781,{533+D} l3,4 l3,-4 z" fill="#9aa"/>')
+        f'<path d="M781,99 l3,-4 l3,4 z M781,{533+D+E} l3,4 l3,-4 z" fill="#9aa"/>')
     nw = C["news"]
     text(332, 104, nw["title"], 14, "#2b9cc4", "bold")
     add('<line x1="332" y1="112" x2="560" y2="112" stroke="#cfd6dc"/>')
@@ -421,16 +458,12 @@ def build(d):
         add(f'<rect x="{768-bw_}" y="{464+D}" width="{bw_}" height="17" rx="2" fill="#bfc5ca"/>')
         text(768 - bw_ / 2, 476 + D, rm["button"], 10, "#fff", "bold", "middle")
 
-    gb = C["guestbook"]
     text(332, 506 + D, gb["title"], 14, "#2b9cc4", "bold")
     add(f'<line x1="332" y1="{514+D}" x2="768" y2="{514+D}" stroke="#cfd6dc"/>')
-    if d["guest"]:
-        msg, who = d["guest"]
-        line = gb["line"].format(msg=clip(msg, 46), who=who)
-    else:
-        line = gb["empty"]
-    text(336, 536 + D, "·  " + line, 12, "#555")
-    add(f'<line x1="332" y1="{545+D}" x2="768" y2="{545+D}" stroke="#ccc" stroke-dasharray="2 2"/>')
+    for n, line in enumerate(lines):
+        y = 536 + D + n * 22
+        text(336, y, "·  " + clip(line, 70), 12, "#555")
+        add(f'<line x1="332" y1="{y+9}" x2="768" y2="{y+9}" stroke="#ccc" stroke-dasharray="2 2"/>')
     add("</svg>")
 
 
