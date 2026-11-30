@@ -51,7 +51,7 @@ pr_merged    = "{title} 머지"
 issue        = "{title}"
 star         = "{repo} 에 스타 ★"
 release      = "{repo} {tag} 출시"
-repo_pushed  = "[{repo}] 작업 업데이트 ({date})"   # 소식이 4개가 안 될 때 최근 작업한 레포로 채움
+repo_pushed  = "{repo} 업데이트 {date}"   # 소식이 4개가 안 될 때 최근 작업한 레포로 채움
 repo_width   = 14                 # 소식에서 레포 이름 최대 길이 (넘으면 …)
 
 [stats]
