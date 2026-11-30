@@ -291,81 +291,97 @@ def load_image(path, max_size):
     return im
 
 
+def px_path(cells, P, ox, oy):
+    """도트 칸 목록 → SVG path (P 픽셀 크기 네모들)"""
+    return "".join(f"M{ox + cx * P:.0f},{oy + cy * P:.0f}h{P}v{P}h-{P}z" for cx, cy in cells)
+
+
 def window_fx(rc, to_screen, kind):
-    """창문 유리 위 움직이는 효과: 밤=반딧불·반짝이는 별, 낮=반짝이는 해, 아침/노을=일렁임"""
+    """창문 유리 위 도트 효과: 밤=반짝이는 별·반딧불, 낮=반짝이는 해, 아침/노을=은은한 일렁임"""
     if not rc.get("window_fx", True):
         return
     panes = rc.get("window_panes") or []
     if not panes:
         return
+    P = int(rc.get("fx_pixel", 2))            # 효과 도트 크기(px)
     polys = [[to_screen(x, y) for x, y in p] for p in panes]
     add('<clipPath id="glass">' + "".join(
         '<polygon points="' + " ".join(f"{x:.1f},{y:.1f}" for x, y in p) + '"/>' for p in polys) + '</clipPath>')
-    xs = [x for p in polys for x, _ in p]
-    ys = [y for p in polys for _, y in p]
-    x0, y0, x1, y1 = min(xs), min(ys), max(xs), max(ys)
     (ax, ay), (bx_, by_) = polys[0][0], polys[0][1]
     slope = (by_ - ay) / (bx_ - ax) if bx_ != ax else 0
-    ang = math.degrees(math.atan(slope))
     rnd = random.Random(5)
+    snap = lambda v: round(v / P) * P
 
-    def inside():   # 유리 칸 안의 임의의 점
-        p = rnd.choice(polys)
-        u, v = rnd.uniform(.1, .9), rnd.uniform(.1, .9)
+    def inside(p=None):
+        p = p or rnd.choice(polys)
+        u, v = rnd.uniform(.15, .85), rnd.uniform(.15, .85)
         (tx, ty), (rx, ry), (bx2, by2), (lx, ly) = p
         top = (tx + (rx - tx) * u, ty + (ry - ty) * u)
         bot = (lx + (bx2 - lx) * u, ly + (by2 - ly) * u)
-        return top[0] + (bot[0] - top[0]) * v, top[1] + (bot[1] - top[1]) * v
+        return snap(top[0] + (bot[0] - top[0]) * v), snap(top[1] + (bot[1] - top[1]) * v)
 
-    add('<g clip-path="url(#glass)">')
+    def blink(peak, dur, beg, vals=None):
+        return (f'<animate attributeName="opacity" values="{vals or f"0;{peak};0"}" dur="{dur:.1f}s" '
+                f'begin="{beg:.1f}s" repeatCount="indefinite"/>')
+
+    add('<g clip-path="url(#glass)" shape-rendering="crispEdges">')
     if kind in ("night", "evening"):
-        for n in range(10):   # 반짝이는 별
+        for n in range(6):    # 반짝이는 별 (도트 십자)
             x, y = inside()
-            r = rnd.choice([1.6, 2, 2.6])
-            dur, beg = rnd.uniform(1.6, 3.2), -rnd.uniform(0, 3)
-            add(f'<path d="M{x:.1f},{y-r*2:.1f} L{x+r*.5:.1f},{y-r*.5:.1f} L{x+r*2:.1f},{y:.1f} L{x+r*.5:.1f},{y+r*.5:.1f} '
-                f'L{x:.1f},{y+r*2:.1f} L{x-r*.5:.1f},{y+r*.5:.1f} L{x-r*2:.1f},{y:.1f} L{x-r*.5:.1f},{y-r*.5:.1f} Z" fill="#fff6c8" opacity="0">'
-                f'<animate attributeName="opacity" values="0;1;0" dur="{dur:.1f}s" begin="{beg:.1f}s" repeatCount="indefinite"/></path>')
-        for n in range(7):    # 반딧불
+            big = rnd.random() < .4
+            cells = [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)] + ([(2, 0), (-2, 0), (0, 2), (0, -2)] if big else [])
+            add(f'<path d="{px_path(cells, P, x, y)}" fill="#fff4c4" opacity="0">'
+                f'{blink(.85, rnd.uniform(2.2, 3.6), -rnd.uniform(0, 3))}</path>')
+        for n in range(4):    # 반딧불 (도트 한 칸 + 옅은 테두리, 칸 단위로 이동)
             x, y = inside()
-            dx, dy = rnd.uniform(-14, 14), rnd.uniform(-12, 6)
-            dur, beg = rnd.uniform(4, 7), -rnd.uniform(0, 6)
-            add(f'<g opacity="0"><circle cx="{x:.1f}" cy="{y:.1f}" r="5" fill="#d8ff5a" opacity=".45"/>'
-                f'<circle cx="{x:.1f}" cy="{y:.1f}" r="2.2" fill="#fbffc0"/>'
-                f'<animateTransform attributeName="transform" type="translate" values="0 0;{dx:.0f} {dy:.0f};{-dx/2:.0f} {dy/2:.0f};0 0" '
+            steps = [(0, 0)]
+            for _ in range(5):
+                steps.append((steps[-1][0] + rnd.choice([-1, 0, 1]) * P * 2, steps[-1][1] + rnd.choice([-1, 0, 1]) * P * 2))
+            steps.append((0, 0))
+            dur, beg = rnd.uniform(5, 8), -rnd.uniform(0, 6)
+            vals = ";".join(f"{dx} {dy}" for dx, dy in steps)
+            add(f'<g opacity="0"><path d="{px_path([(-1, 0), (1, 0), (0, -1), (0, 1)], P, x, y)}" fill="#d8ff5a" opacity=".35"/>'
+                f'<path d="{px_path([(0, 0)], P, x, y)}" fill="#f6ffb0"/>'
+                f'<animateTransform attributeName="transform" type="translate" values="{vals}" calcMode="discrete" '
                 f'dur="{dur:.1f}s" begin="{beg:.1f}s" repeatCount="indefinite"/>'
-                f'<animate attributeName="opacity" values="0;1;.3;1;0" dur="{dur:.1f}s" begin="{beg:.1f}s" repeatCount="indefinite"/></g>')
+                f'{blink(.8, dur / 2, beg, "0;.8;.2;.8;0")}</g>')
     elif kind == "day":
-        p = polys[-1]   # 오른쪽 칸 위쪽에 해
-        sx, sy = p[0][0] + (p[1][0] - p[0][0]) * .55, p[0][1] + (p[1][1] - p[0][1]) * .55 + 30
-        add(f'<circle cx="{sx:.1f}" cy="{sy:.1f}" r="20" fill="#fff3a0" opacity=".45">'
-            f'<animate attributeName="r" values="17;23;17" dur="3s" repeatCount="indefinite"/>'
-            f'<animate attributeName="opacity" values=".35;.6;.35" dur="3s" repeatCount="indefinite"/></circle>')
-        rays = "".join(f'<rect x="{sx-1.5:.1f}" y="{sy-22:.1f}" width="3" height="6" rx="1.5" fill="#ffd84a" '
-                       f'transform="rotate({a} {sx:.1f} {sy:.1f})"/>' for a in range(0, 360, 45))
-        add(f'<g>{rays}<animateTransform attributeName="transform" type="rotate" values="0 {sx:.1f} {sy:.1f};360 {sx:.1f} {sy:.1f}" '
-            f'dur="12s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;.5;1" dur="1.5s" repeatCount="indefinite"/></g>')
-        add(f'<circle cx="{sx:.1f}" cy="{sy:.1f}" r="11" fill="#ffd84a" stroke="#ffb830" stroke-width="1.5"/>'
-            f'<circle cx="{sx-3:.1f}" cy="{sy-3:.1f}" r="3.5" fill="#fff6c0" opacity=".8"/>')
-        for n in range(4):   # 반짝
-            x, y = sx + rnd.uniform(-30, 30), sy + rnd.uniform(-20, 30)
-            add(f'<path d="M{x:.1f},{y-4:.1f} L{x+1:.1f},{y-1:.1f} L{x+4:.1f},{y:.1f} L{x+1:.1f},{y+1:.1f} L{x:.1f},{y+4:.1f} '
-                f'L{x-1:.1f},{y+1:.1f} L{x-4:.1f},{y:.1f} L{x-1:.1f},{y-1:.1f} Z" fill="#fff" opacity="0">'
-                f'<animate attributeName="opacity" values="0;1;0" dur="{rnd.uniform(1.2, 2.2):.1f}s" begin="{-rnd.uniform(0, 2):.1f}s" repeatCount="indefinite"/></path>')
-    else:   # 아침/새벽/노을: 일렁이는 빛
-        warm = "#fff4e0" if kind in ("morning", "dawn") else "#ffd6b0"
-        h = y1 - y0
-        for n in range(3):
-            yy = y0 + h * (.2 + .3 * n)
-            dur = 6 + n * 1.5
-            add(f'<g transform="skewY({ang:.1f})" opacity=".0"><rect x="{x0-20:.1f}" y="{yy - (x0 * slope):.1f}" width="{x1-x0+40:.1f}" height="{h*.12:.1f}" '
-                f'rx="{h*.06:.1f}" fill="{warm}"/>'
-                f'<animateTransform attributeName="transform" type="translate" values="0 -6;0 8;0 -6" additive="sum" dur="{dur}s" repeatCount="indefinite"/>'
-                f'<animate attributeName="opacity" values=".12;.5;.12" dur="{dur/2:.1f}s" begin="{-n:.0f}s" repeatCount="indefinite"/></g>')
-        add(f'<rect x="{x0:.1f}" y="{y0:.1f}" width="{x1-x0:.1f}" height="{h:.1f}" fill="{warm}" opacity="0">'
-            f'<animate attributeName="opacity" values="0;.22;0" dur="4s" repeatCount="indefinite"/></rect>')
+        p = polys[-1]
+        sx = snap(p[0][0] + (p[1][0] - p[0][0]) * .55)
+        sy = snap(p[0][1] + (p[1][1] - p[0][1]) * .55 + 30)
+        R = 5
+        disk = [(cx, cy) for cx in range(-R, R + 1) for cy in range(-R, R + 1) if cx * cx + cy * cy <= R * R + 1]
+        rim = [(cx, cy) for cx, cy in disk if (cx + 1) ** 2 + cy ** 2 > R * R + 1 or (cx - 1) ** 2 + cy ** 2 > R * R + 1
+               or cx ** 2 + (cy + 1) ** 2 > R * R + 1 or cx ** 2 + (cy - 1) ** 2 > R * R + 1]
+        hi = [(-2, -3), (-3, -2), (-2, -2), (-1, -3), (-3, -1)]
+        ray1 = [(0, -8), (0, -7), (0, 7), (0, 8), (-8, 0), (-7, 0), (7, 0), (8, 0)]
+        ray2 = [(-6, -6), (-5, -5), (5, -5), (6, -6), (-6, 6), (-5, 5), (5, 5), (6, 6)]
+        add(f'<path d="{px_path(disk, P, sx, sy)}" fill="#ffd84a"/>'
+            f'<path d="{px_path(rim, P, sx, sy)}" fill="#ffb830"/>'
+            f'<path d="{px_path(hi, P, sx, sy)}" fill="#fff4b0"/>')
+        add(f'<path d="{px_path(ray1, P, sx, sy)}" fill="#ffd84a" opacity="0">{blink(.9, 2, 0, "0.9;0.2;0.9")}</path>'
+            f'<path d="{px_path(ray2, P, sx, sy)}" fill="#ffe680" opacity="0">{blink(.9, 2, 0, "0.2;0.9;0.2")}</path>')
+        for n in range(2):   # 작은 반짝
+            x, y = sx + snap(rnd.uniform(-26, 26)), sy + snap(rnd.uniform(-18, 26))
+            add(f'<path d="{px_path([(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)], P, x, y)}" fill="#fff" opacity="0">'
+                f'{blink(.8, rnd.uniform(1.8, 2.6), -rnd.uniform(0, 2))}</path>')
+    else:   # 아침/새벽/노을: 기울기를 따라 계단식으로 늘어선 옅은 빛 띠가 천천히 깜빡
+        warm = "#fff6e6" if kind in ("morning", "dawn") else "#ffe2c4"
+        for n, p in enumerate(polys):
+            for k in range(2):
+                (tx, ty), (rx, ry), (bx2, by2), (lx, ly) = p
+                v = .3 + .35 * k
+                x0, y0 = tx + (lx - tx) * v, ty + (ly - ty) * v
+                x1 = rx + (bx2 - rx) * v
+                cells = []
+                for i in range(int((x1 - x0) / P) + 1):
+                    cy = round(i * P * slope / P)
+                    cells += [(i, cy), (i, cy + 1)]
+                dur = 5 + n + k * 1.5
+                add(f'<g opacity="0"><path d="{px_path(cells, P, snap(x0), snap(y0))}" fill="{warm}"/>'
+                    f'<animateTransform attributeName="transform" type="translate" values="0 0;0 {P*2};0 {P*4};0 {P*2}" calcMode="discrete" '
+                    f'dur="{dur:.1f}s" repeatCount="indefinite"/>{blink(.22, dur, -k * 2)}</g>')
     add('</g>')
-
 
 # ═════════════════════════════ 미니룸 ═════════════════════════════
 def miniroom(d, bx, by, bw, bh, room=None):
@@ -440,6 +456,7 @@ def miniroom(d, bx, by, bw, bh, room=None):
 
     # 방 전체에 떠다니는 하트
     nh = int(R.get("floating_hearts", 14))
+    HEART_A = float(R.get("hearts_opacity", 0.45))
     rnd = random.Random(11)
     cols = ["#ff6f91", "#ff8fab", "#ffb3c7", "#f48fac", "#ffffff"]
     for n in range(nh):
@@ -453,12 +470,12 @@ def miniroom(d, bx, by, bw, bh, room=None):
             f'stroke="#f48fac" stroke-width="{0.6 if size > 12 else 0.3}" text-anchor="middle" opacity="0">♥'
             f'<animateTransform attributeName="transform" type="translate" values="0 0;{sway:.0f} {-rise/2:.0f};0 {-rise:.0f}" '
             f'dur="{dur:.1f}s" begin="{begin:.1f}s" repeatCount="indefinite"/>'
-            f'<animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.15;.75;1" dur="{dur:.1f}s" begin="{begin:.1f}s" repeatCount="indefinite"/></text>')
+            f'<animate attributeName="opacity" values="0;{HEART_A};{HEART_A};0" keyTimes="0;.15;.75;1" dur="{dur:.1f}s" begin="{begin:.1f}s" repeatCount="indefinite"/></text>')
     # 떠오르는 하트
     add(f'<g font-size="13" fill="#ff6f91" text-anchor="middle">'
-        f'<text x="{foot_x+side:.0f}" y="{head_y+8:.0f}">♥<animate attributeName="opacity" values="0;1;0" dur="3s" repeatCount="indefinite"/>'
+        f'<text x="{foot_x+side:.0f}" y="{head_y+8:.0f}">♥<animate attributeName="opacity" values="0;{HEART_A};0" dur="3s" repeatCount="indefinite"/>'
         f'<animateTransform attributeName="transform" type="translate" values="0 6;0 -10" dur="3s" repeatCount="indefinite"/></text>'
-        f'<text x="{foot_x+side+10:.0f}" y="{head_y+24:.0f}" font-size="9">♥<animate attributeName="opacity" values="0;1;0" dur="3s" begin="1.5s" repeatCount="indefinite"/>'
+        f'<text x="{foot_x+side+10:.0f}" y="{head_y+24:.0f}" font-size="9">♥<animate attributeName="opacity" values="0;{HEART_A};0" dur="3s" begin="1.5s" repeatCount="indefinite"/>'
         f'<animateTransform attributeName="transform" type="translate" values="0 6;0 -10" dur="3s" begin="1.5s" repeatCount="indefinite"/></text></g>')
     # 말풍선
     if R.get("say"):
@@ -476,9 +493,10 @@ def miniroom(d, bx, by, bw, bh, room=None):
         top = int(head_y - 14)
         add('<g><animateTransform attributeName="transform" type="translate" values="0 0;0 -4;0 0" '
             'dur="3s" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1" repeatCount="indefinite"/>')
-        add(f'<rect x="{bx0}" y="{top}" width="{bw_}" height="22" rx="11" fill="#fff" stroke="#f48fac"/>'
-            f'<path d="M{bx0+14},{top+22} l-8,9 l15,-9 z" fill="#fff" stroke="#f48fac"/>'
-            f'<rect x="{bx0+13}" y="{top+20}" width="16" height="3" fill="#fff"/>')
+        r_ = 11
+        add(f'<path d="M{bx0+r_},{top} H{bx0+bw_-r_} A{r_},{r_} 0 0 1 {bx0+bw_-r_},{top+22} H{bx0+27} '
+            f'L{bx0+7},{top+31} L{bx0+14},{top+22} H{bx0+r_} A{r_},{r_} 0 0 1 {bx0+r_},{top} Z" '
+            f'fill="#fff" stroke="#f48fac" stroke-width="1.2" stroke-linejoin="round"/>')
         text(int(bx0 + bw_ / 2), top + 15, say, 11, "#e8607f", "bold", "middle")
         add("</g>")
     add("</g>")
