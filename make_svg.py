@@ -365,6 +365,9 @@ def build(d):
         '<stop offset=".5" stop-color="#c9ced3"/><stop offset="1" stop-color="#8f969d"/></linearGradient>'
         '<linearGradient id="tab" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3aa6c9"/>'
         '<stop offset="1" stop-color="#1e7fa3"/></linearGradient>'
+        '<pattern id="pinkdots" width="12" height="12" patternUnits="userSpaceOnUse">'
+        '<rect width="12" height="12" fill="#ffe6ee"/><rect x="2" y="2" width="3" height="3" fill="#ffc4d6"/>'
+        '<rect x="8" y="8" width="3" height="3" fill="#ffd3e0"/></pattern>'
         '<clipPath id="photo"><rect x="62" y="130" width="212" height="196"/></clipPath>'
         '</defs>')
     add(f'<rect width="{W}" height="{H}" rx="18" fill="url(#dots)"/>')
@@ -406,12 +409,47 @@ def build(d):
     text(76 + int(dwidth(m["label"]) * 7), 112, "♥ " + mood, 13, "#e8443a", "bold")
     add('<rect x="252" y="100" width="14" height="14" fill="#fff" stroke="#aaa"/><path d="M255,105 h8 l-4,5 z" fill="#888"/>')
     photo = img_path("profile")
-    if photo:
-        im = load_image(photo, (636, 588)).convert("RGB")
+    I = C.get("images", {})
+    if photo and photo.lower().endswith(".gif") and getattr(Image.open(photo), "n_frames", 1) > 1:
+        # 움직이는 GIF: 프레임을 하나씩 SVG 애니메이션으로 바꿔서 넣는다 (깃허브에서도 움직임)
+        if I.get("profile_bg", "dots") == "dots":
+            add('<rect x="62" y="130" width="212" height="196" fill="url(#pinkdots)"/>')
+        src = Image.open(photo)
+        frames, durs = [], []
+        for n in range(src.n_frames):
+            src.seek(n)
+            fr = src.convert("RGBA")
+            fr.thumbnail((424, 392), Image.LANCZOS)
+            frames.append(fr)
+            durs.append(max(20, src.info.get("duration", 80) or 80))
+        total = sum(durs)
+        sc = float(I.get("profile_scale", 1.0))
+        w_, h_ = 212 * sc, 196 * sc
+        x_, y_ = 62 + (212 - w_) / 2, 130 + (196 - h_)
+        t = 0
+        add('<g clip-path="url(#photo)">')
+        for n, (fr, du) in enumerate(zip(frames, durs)):
+            a, b = t / total, (t + du) / total
+            t += du
+            if n == 0:
+                vals, keys = "1;0", f"0;{b:.4f}"
+            elif n == len(frames) - 1:
+                vals, keys = "0;1", f"0;{a:.4f}"
+            else:
+                vals, keys = "0;1;0", f"0;{a:.4f};{b:.4f}"
+            add(f'<image x="{x_:.1f}" y="{y_:.1f}" width="{w_:.1f}" height="{h_:.1f}" preserveAspectRatio="xMidYMax meet" '
+                f'opacity="{1 if n == 0 else 0}" href="{data_uri(fr, "PNG", optimize=True)}">'
+                f'<animate attributeName="opacity" values="{vals}" keyTimes="{keys}" calcMode="discrete" '
+                f'dur="{total/1000:.3f}s" repeatCount="indefinite"/></image>')
+        add("</g>")
+    elif photo:
+        if I.get("profile_bg", "dots") == "dots":
+            add('<rect x="62" y="130" width="212" height="196" fill="url(#pinkdots)"/>')
+        im = load_image(photo, (636, 588))
         focus = {"left": "xMinYMid", "right": "xMaxYMid", "top": "xMidYMin", "bottom": "xMidYMax"}.get(
             C.get("images", {}).get("profile_focus", ""), "xMidYMid")
         add(f'<image x="62" y="130" width="212" height="196" preserveAspectRatio="{focus} slice" clip-path="url(#photo)" '
-            f'href="{data_uri(im, "JPEG", quality=90)}"/>')
+            f'href="{data_uri(im, "PNG", optimize=True) if im.getextrema()[3][0] < 255 else data_uri(im.convert("RGB"), "JPEG", quality=90)}"/>')
     else:
         add('<rect x="62" y="130" width="212" height="196" fill="url(#check)"/>')
         add('<ellipse cx="168" cy="314" rx="62" ry="7" fill="#f6cfdc"/>')

@@ -98,7 +98,9 @@ guestbook = "✉ 방명록 쓰기"
 #  파일이 없으면 기본 픽셀아트가 나와요.
 # ══════════════════════════════════════════════════════════════
 [images]
-profile = "images/profile.png"   # 왼쪽 프로필 사진/그림 (네모, 아무 크기)
+profile = "images/profile.gif"   # 왼쪽 프로필 사진/그림 (png, jpg, 움직이는 gif 모두 가능)
+profile_bg = "dots"              # 투명한 그림 뒤 배경: "dots" = 핑크 도트, "none" = 없음
+profile_scale = 1.0              # 움직이는 gif 크기 (1.0 = 칸에 꽉 맞게)
 profile_focus = "center"          # 사진이 칸보다 넓을 때 어느 쪽을 보여줄지: left / right / top / bottom / center
 minimi  = "images/minimi.png"    # 방 안의 캐릭터 (배경 투명 PNG 추천). 없으면 캐릭터를 안 그려요
 room    = "images/room.png"      # 미니룸 전체 그림
