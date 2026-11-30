@@ -93,6 +93,9 @@ title = ""             # 비우면 유튜브 영상 제목을 자동으로 가�
 label = "BGM"
 hint  = "click ▶ play"
 
+[colors]
+buttons = ["#f27aa0", "#d9467a", "#b8335f"]   # 오른쪽 탭과 아래 버튼 색 [위쪽, 아래쪽, 테두리]
+
 [buttons]   # README 아래 클릭 버튼 글자
 profile   = "♥ 프로필"
 repo      = "▸ 레포"

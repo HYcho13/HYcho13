@@ -221,6 +221,9 @@ def text(x, y, s, size=12, fill="#333", weight="normal", anchor="start", extra="
         f'text-anchor="{anchor}" {extra}>{esc(s)}</text>')
 
 
+# 탭/버튼 색 (위, 아래, 테두리)
+BTN = CFG.get("colors", {}).get("buttons", ["#f27aa0", "#d9467a", "#b8335f"])
+
 def img_path(key):
     p = CFG.get("images", {}).get(key, "")
     if p and os.path.exists(os.path.join(HERE, p)):
@@ -438,8 +441,8 @@ def build(d):
         '<rect width="16" height="16" fill="#fff5f8"/><rect width="8" height="8" fill="#ffeaf0"/><rect x="8" y="8" width="8" height="8" fill="#ffeaf0"/></pattern>'
         '<linearGradient id="ring" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/>'
         '<stop offset=".5" stop-color="#c9ced3"/><stop offset="1" stop-color="#8f969d"/></linearGradient>'
-        '<linearGradient id="tab" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3aa6c9"/>'
-        '<stop offset="1" stop-color="#1e7fa3"/></linearGradient>'
+        f'<linearGradient id="tab" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{BTN[0]}"/>'
+        f'<stop offset="1" stop-color="{BTN[1]}"/></linearGradient>'
         '<pattern id="pinkdots" width="12" height="12" patternUnits="userSpaceOnUse">'
         '<rect width="12" height="12" fill="#ffe6ee"/><rect x="2" y="2" width="3" height="3" fill="#ffc4d6"/>'
         '<rect x="8" y="8" width="3" height="3" fill="#ffd3e0"/></pattern>'
@@ -454,7 +457,7 @@ def build(d):
     for n, t in enumerate(C["tabs"]["items"][:9]):
         active = n == 0
         add(f'<path d="M800,{ty} h66 a8,8 0 0 1 8,8 v24 a8,8 0 0 1 -8,8 h-66 z" fill="{"#ffffff" if active else "url(#tab)"}" '
-            f'stroke="{"#9aa" if active else "#17698a"}"/>')
+            f'stroke="{"#9aa" if active else BTN[2]}"/>')
         text(838, ty + 25, t, 13 if dwidth(t) <= 6 else 11, "#222" if active else "#ffffff", "bold", "middle")
         ty += 46
 
@@ -651,9 +654,9 @@ def main():
     make_bgm()
     for name, label in CFG["buttons"].items():
         svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="110" height="34" viewBox="0 0 110 34" font-family="{FONT}">'
-               '<defs><linearGradient id="t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3aa6c9"/>'
-               '<stop offset="1" stop-color="#1e7fa3"/></linearGradient></defs>'
-               '<rect x="1" y="1" width="108" height="32" rx="8" fill="url(#t)" stroke="#17698a"/>'
+               f'<defs><linearGradient id="t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{BTN[0]}"/>'
+               f'<stop offset="1" stop-color="{BTN[1]}"/></linearGradient></defs>'
+               f'<rect x="1" y="1" width="108" height="32" rx="8" fill="url(#t)" stroke="{BTN[2]}"/>'
                f'<text x="55" y="22" font-size="13" font-weight="bold" fill="#fff" text-anchor="middle">{esc(label)}</text></svg>')
         with open(os.path.join(HERE, "assets", f"btn_{name}.svg"), "w", encoding="utf-8") as f:
             f.write(svg)
