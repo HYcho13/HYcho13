@@ -1,7 +1,5 @@
 <div align="center">
 
-<img src="https://api.visitorbadge.io/api/combined?path=github.com%2FHYcho13&label=TODAY%20%2F%20TOTAL&labelColor=%23f27aa0&countColor=%23d9467a&style=flat" alt="TODAY / TOTAL 방문자">
-
 <img src="./assets/minihompy.svg" alt="Chiikawa House" width="100%">
 
 <!-- BGM -->
