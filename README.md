@@ -3,7 +3,7 @@
 <img src="./assets/minihompy.svg" alt="Chiikawa House" width="100%">
 
 <!-- BGM -->
-<a href="https://youtu.be/8SoWzkMO1YQ"><img src="./assets/bgm.svg" alt="BGM ひとりごつ"></a>
+<a href="https://youtu.be/8SoWzkMO1YQ"><img src="./assets/bgm.svg" alt="BGM My BGM"></a>
 
 <!-- /BGM -->
 
@@ -14,6 +14,6 @@
 
 <br><br>
 
-<img src="https://komarev.com/ghpvc/?username=HYcho13&label=TOTAL%20VISITORS&color=1e7fa3&style=flat-square" alt="방문자 수">
+<img src="https://komarev.com/ghpvc/?username=HYcho13&label=TOTAL%20VISITORS&color=d9467a&style=flat-square" alt="방문자 수">
 
 </div>

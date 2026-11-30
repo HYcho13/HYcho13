@@ -31,7 +31,7 @@ with open(os.path.join(HERE, "config.toml"), "rb") as f:
 FONT = "'Dotum','돋움','Gulim','굴림','Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',sans-serif"
 KST = dt.timezone(dt.timedelta(hours=9))
 W, H = 900, 600
-TAGCOL = {"commit": "#e8695f", "repo": "#5b8fd0", "pr": "#9b6fd0", "issue": "#4fae7b", "star": "#e3a72f", "release": "#e8873a"}
+TAGCOL = {"commit": "#e8695f", "repo": "#ec7fa9", "pr": "#9b6fd0", "issue": "#4fae7b", "star": "#e3a72f", "release": "#e8873a"}
 out = []
 add = out.append
 
@@ -475,7 +475,7 @@ def build(d):
     x += int(dwidth(hd["total"]) * 7.5) + 6
     text(x, 52, total, 13, "#333", "bold")
     title_size = 22 if dwidth(pf["title"]) <= 22 else max(14, int(22 * 22 / dwidth(pf["title"])))
-    text(318, 53, pf["title"], title_size, "#2b6fae", "bold", extra='letter-spacing="1"')
+    text(318, 53, pf["title"], title_size, "#d63d74", "bold", extra='letter-spacing="1"')
     text(796, 52, pf["url_text"], 11, "#555", anchor="end")
 
     # 왼쪽 페이지
@@ -483,7 +483,7 @@ def build(d):
     mood = m["fixed"] or (m["fire"] if d["streak"] >= 7 else m["coding"] if d["today"] else m["rest"])
     add(f'<rect x="46" y="78" width="244" height="{476+D+E}" rx="12" fill="#fff" stroke="#c6cbd0"/>')
     add('<rect x="62" y="94" width="212" height="26" fill="#fff" stroke="#cfd6dc"/>')
-    text(70, 112, m["label"], 10, "#3a7fc1", "bold", extra='letter-spacing="1"')
+    text(70, 112, m["label"], 10, "#e0578a", "bold", extra='letter-spacing="1"')
     text(76 + int(dwidth(m["label"]) * 7), 112, "♥ " + mood, 13, "#e8443a", "bold")
     add('<rect x="252" y="100" width="14" height="14" fill="#fff" stroke="#aaa"/><path d="M255,105 h8 l-4,5 z" fill="#888"/>')
     photo = img_path("profile")
@@ -513,7 +513,7 @@ def build(d):
         add(px.sprite_rects(168 - 84, 136, 7, px.SPROUT_BUNNY, px.BPAL))
     add('<rect x="62" y="130" width="212" height="196" fill="none" stroke="#dde2e6"/>')
     for n, line in enumerate(pf["intro"][:4]):
-        text(168, 366 + n * 22, line, 15, "#2f8fc9", anchor="middle")
+        text(168, 366 + n * 22, line, 15, "#e0679a", anchor="middle")
     add(f'<line x1="62" y1="{476+D+E}" x2="274" y2="{476+D+E}" stroke="#cfd6dc"/>')
     text(64, 470 + D + E, C["left"]["menu"], 10, "#3a3a3a", "bold")
     text(274, 470 + D + E, d["now"].strftime(C["left"]["updated"]), 9, "#999", anchor="end")
@@ -533,13 +533,13 @@ def build(d):
         '<rect x="779" y="104" width="10" height="70" fill="#d5dbe0"/>'
         f'<path d="M781,99 l3,-4 l3,4 z M781,{533+D+E} l3,4 l3,-4 z" fill="#9aa"/>')
     nw = C["news"]
-    text(332, 104, nw["title"], 14, "#2b9cc4", "bold")
+    text(332, 104, nw["title"], 14, "#e0578a", "bold")
     add('<line x1="332" y1="112" x2="560" y2="112" stroke="#cfd6dc"/>')
     news = d["news"] or [("commit", nw["empty"])]
     for n, (kind, msg) in enumerate(news[:4]):
         y = 132 + n * 21
         tag = nw.get("tag_" + kind, kind)
-        add(f'<rect x="332" y="{y - 13}" width="36" height="17" rx="2" fill="{TAGCOL.get(kind, "#5b8fd0")}"/>')
+        add(f'<rect x="332" y="{y - 13}" width="36" height="17" rx="2" fill="{TAGCOL.get(kind, "#ec7fa9")}"/>')
         text(350, y, tag, 11 if dwidth(tag) <= 4 else 9, "#fff", "bold", "middle")
         text(375, y, clip(msg, 30), 13, "#333")
     st = C["stats"]
@@ -549,7 +549,7 @@ def build(d):
         cx = 578 + (n % 2) * 100
         y = 134 + (n // 2) * 32
         text(cx, y, name, 13, "#444")
-        text(cx + 7 * dwidth(name) + 6, y, str(val), 12, "#2b6fae", "bold")
+        text(cx + 7 * dwidth(name) + 6, y, str(val), 12, "#d63d74", "bold")
         add(f'<line x1="{cx}" y1="{y + 10}" x2="{cx + 92}" y2="{y + 10}" stroke="#bbb" stroke-dasharray="2 2"/>')
     add('<line x1="578" y1="118" x2="770" y2="118" stroke="#bbb" stroke-dasharray="2 2"/>')
 
@@ -559,9 +559,9 @@ def build(d):
         if n:
             text(x, 222, "|", 12, "#bbb")
             x += 12
-        text(x, 222, name, 13, "#2b9cc4" if n == rm.get("active", 1) else "#999", "bold")
+        text(x, 222, name, 13, "#e0578a" if n == rm.get("active", 1) else "#999", "bold")
         x += int(sum(13 if ord(ch) > 0x2E80 else 7.6 for ch in name)) + 8
-    text(764, 222, rm["note"], 15, "#2b9cc4", "bold", "end")
+    text(764, 222, rm["note"], 15, "#e0578a", "bold", "end")
     miniroom(d, 332, 232, 436, rh, room)
     text(332, 476 + D, rm["links"], 11, "#555")
     if rm["button"]:
@@ -569,7 +569,7 @@ def build(d):
         add(f'<rect x="{768-bw_}" y="{464+D}" width="{bw_}" height="17" rx="2" fill="#bfc5ca"/>')
         text(768 - bw_ / 2, 476 + D, rm["button"], 10, "#fff", "bold", "middle")
 
-    text(332, 506 + D, gb["title"], 14, "#2b9cc4", "bold")
+    text(332, 506 + D, gb["title"], 14, "#e0578a", "bold")
     add(f'<line x1="332" y1="{514+D}" x2="768" y2="{514+D}" stroke="#cfd6dc"/>')
     for n, line in enumerate(lines):
         y = 536 + D + n * 22
@@ -607,7 +607,7 @@ def make_bgm():
              # 재생 버튼
              '<circle cx="30" cy="29" r="17" fill="#ff8fab" stroke="#e0607f"/>'
              '<path d="M25,20 L38,29 L25,38 Z" fill="#fff"/>',
-             f'<rect x="56" y="11" width="34" height="16" rx="8" fill="#2b9cc4"/>'
+             f'<rect x="56" y="11" width="34" height="16" rx="8" fill="#e0578a"/>'
              f'<text x="73" y="23" font-size="10" font-weight="bold" fill="#fff" text-anchor="middle">{esc(label)}</text>',
              # 흐르는 제목
              f'<g clip-path="url(#c)"><text x="{W-74}" y="24" font-size="13" font-weight="bold" fill="#c2335e">♪ {esc(title)}'
