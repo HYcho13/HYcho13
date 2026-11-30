@@ -1,0 +1,43 @@
+name: 미니홈피 업데이트
+
+on:
+  schedule:
+    - cron: "5 * * * *"       # 매시간 (창밖 하늘이 시간에 맞게 바뀜)
+  workflow_dispatch:           # Actions 탭에서 수동 실행
+  push:
+    branches: [main]
+    paths:
+      - "*.py"
+      - "config.toml"          # 글자를 바꾸면 바로 다시 그림
+      - "images/**"            # 그림을 바꾸면 바로 다시 그림
+      - ".github/workflows/minihompy.yml"
+  issues:
+    types: [opened, edited]    # 방명록이 달리면 바로 반영
+
+permissions:
+  contents: write
+
+concurrency:
+  group: minihompy
+  cancel-in-progress: false
+
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pillow
+      - name: 미니홈피 그리기
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python make_svg.py
+      - name: 바뀐 그림 저장
+        run: |
+          git config user.name "minihompy-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets
+          git diff --cached --quiet || git commit -m "미니홈피 업데이트 ♪"
+          git push

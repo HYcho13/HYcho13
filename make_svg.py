@@ -1,0 +1,462 @@
+# -*- coding: utf-8 -*-
+"""MY_PROGRAMMING_ROOM : 깃허브 활동으로 자라는 미니홈피 SVG 생성기.
+
+  python make_svg.py          # GITHUB_TOKEN 이 있으면 실제 활동 데이터로 생성
+  python make_svg.py --demo   # 토큰 없이 예시 데이터로 미리보기
+
+글자는 config.toml, 그림은 images 폴더에서 바꿉니다. (이 파일은 고칠 필요 없어요)
+필요한 것: Python 3.11 이상, Pillow (pip install pillow)
+"""
+import base64
+import datetime as dt
+import io
+import json
+import os
+import random
+import sys
+import tomllib
+import urllib.request
+
+from PIL import Image
+
+import pixelart as px
+import roomimage as ri
+import cozyroom as cz
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+with open(os.path.join(HERE, "config.toml"), "rb") as f:
+    CFG = tomllib.load(f)
+
+FONT = "'Dotum','돋움','Gulim','굴림','Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',sans-serif"
+KST = dt.timezone(dt.timedelta(hours=9))
+W, H = 900, 600
+TAGCOL = {"commit": "#e8695f", "repo": "#5b8fd0", "pr": "#9b6fd0", "issue": "#4fae7b", "star": "#e3a72f", "release": "#e8873a"}
+out = []
+add = out.append
+
+
+# ═════════════════════════════ 데이터 ═════════════════════════════
+def _req(url, token, body=None):
+    headers = {"User-Agent": "minihompy-generator", "Accept": "application/vnd.github+json"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    data = json.dumps(body).encode() if body is not None else None
+    with urllib.request.urlopen(urllib.request.Request(url, data=data, headers=headers), timeout=30) as r:
+        return json.loads(r.read().decode())
+
+
+GQL = """query($login:String!){ user(login:$login){
+  contributionsCollection{ contributionCalendar{ totalContributions
+    weeks{ contributionDays{ date contributionCount } } } }
+  repositories(first:100, ownerAffiliations:OWNER, privacy:PUBLIC, isFork:false,
+               orderBy:{field:PUSHED_AT, direction:DESC}){
+    totalCount nodes{ name stargazerCount primaryLanguage{ name color } } } } }"""
+
+
+def fetch(login, token):
+    T = CFG["news"]
+    u = _req("https://api.github.com/graphql", token, {"query": GQL, "variables": {"login": login}})
+    if "errors" in u:
+        raise RuntimeError(u["errors"])
+    u = u["data"]["user"]
+    cal = u["contributionsCollection"]["contributionCalendar"]
+    repos = u["repositories"]["nodes"]
+
+    news = []
+    try:
+        for e in _req(f"https://api.github.com/users/{login}/events/public?per_page=50", token):
+            repo = e["repo"]["name"].split("/")[-1]
+            p, t = e.get("payload", {}), e["type"]
+            item = None
+            if t == "PushEvent":
+                commits = p.get("commits") or []
+                if commits:
+                    item = ("commit", T["commit"].format(repo=repo, msg=commits[-1]["message"].splitlines()[0]))
+                else:
+                    item = ("commit", T["commit_nomsg"].format(repo=repo))
+            elif t == "CreateEvent" and p.get("ref_type") == "repository":
+                item = ("repo", T["new_repo"].format(repo=repo))
+            elif t == "PullRequestEvent" and p.get("action") in ("opened", "closed"):
+                pr = p.get("pull_request", {})
+                title = pr.get("title", repo)
+                if pr.get("merged"):
+                    item = ("pr", T["pr_merged"].format(title=title, repo=repo))
+                elif p["action"] == "opened":
+                    item = ("pr", T["pr_opened"].format(title=title, repo=repo))
+            elif t == "IssuesEvent" and p.get("action") == "opened":
+                item = ("issue", T["issue"].format(title=p.get("issue", {}).get("title", repo), repo=repo))
+            elif t == "WatchEvent":
+                item = ("star", T["star"].format(repo=e["repo"]["name"]))
+            elif t == "ReleaseEvent":
+                item = ("release", T["release"].format(repo=repo, tag=p.get("release", {}).get("tag_name", "")))
+            if item and item not in news:
+                news.append(item)
+            if len(news) >= 4:
+                break
+    except Exception as ex:
+        print("events skipped:", ex)
+
+    guest = None
+    try:
+        kw = CFG["guestbook"]["keyword"]
+        for it in _req(f"https://api.github.com/repos/{login}/{login}/issues?state=all&per_page=30", token):
+            if kw in it.get("title", "") and "pull_request" not in it:
+                body = (it.get("body") or "").strip().splitlines()
+                guest = (body[0] if body else it["title"], it["user"]["login"])
+                break
+    except Exception as ex:
+        print("guestbook skipped:", ex)
+
+    langs = {}
+    for r in repos:
+        if r["primaryLanguage"]:
+            n = r["primaryLanguage"]["name"]
+            langs.setdefault(n, [r["primaryLanguage"]["color"] or "#888888", 0])[1] += 1
+    top = max(langs.items(), key=lambda kv: kv[1][1]) if langs else None
+    return {
+        "now": dt.datetime.now(KST),
+        "days": [(d["date"], d["contributionCount"]) for w in cal["weeks"] for d in w["contributionDays"]],
+        "year_total": cal["totalContributions"],
+        "repos": u["repositories"]["totalCount"],
+        "stars": sum(r["stargazerCount"] for r in repos),
+        "book_colors": [(r["primaryLanguage"] or {}).get("color") or "#c9b8a8" for r in repos],
+        "top_lang": (top[0], top[1][0]) if top else None,
+        "news": news,
+        "guest": guest,
+    }
+
+
+def demo():
+    T = CFG["news"]
+    now = dt.datetime.now(KST)
+    rnd = random.Random(7)
+    start = now.date() - dt.timedelta(days=364)
+    days = [((start + dt.timedelta(d)).isoformat(), rnd.choice([0, 0, 1, 2, 3, 5, 8])) for d in range(365)]
+    for k in range(1, 6):
+        days[-k] = (days[-k][0], rnd.randint(1, 4))
+    return {
+        "now": now, "days": days, "year_total": sum(c for _, c in days), "repos": 11, "stars": 3,
+        "book_colors": ["#3572A5", "#f1e05a", "#3178c6", "#e34c26", "#563d7c", "#3572A5", "#b07219",
+                        "#f1e05a", "#3178c6", "#41b883", "#e34c26"],
+        "top_lang": ("Python", "#3572A5"),
+        "news": [("commit", T["commit"].format(repo="HYcho13", msg="미니홈피 업데이트")),
+                 ("repo", T["new_repo"].format(repo="todo-app")),
+                 ("pr", T["pr_merged"].format(title="로그인 기능 추가", repo="")),
+                 ("star", T["star"].format(repo="awesome/python"))],
+        "guest": ("놀러왔어요~ 미니룸 너무 귀엽다 ♥", "friend"),
+    }
+
+
+def summarize(d):
+    days = d["days"]
+    today_s = d["now"].date().isoformat()
+    idx = next((i for i, (s, _) in enumerate(days) if s == today_s), len(days) - 1)
+    d["today"] = days[idx][1]
+    i = idx if days[idx][1] > 0 else idx - 1
+    streak = 0
+    while i >= 0 and days[i][1] > 0:
+        streak, i = streak + 1, i - 1
+    d["streak"] = streak
+    d["recent"] = [c for _, c in days[max(0, idx - 83): idx + 1]]
+    return d
+
+
+# ═════════════════════════════ 도구 ═════════════════════════════
+def esc(s):
+    return str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+
+
+def dwidth(s):
+    return sum(2 if ord(ch) > 0x2E80 else 1 for ch in str(s))
+
+
+def clip(s, n):
+    if dwidth(s) <= n:
+        return s
+    r = ""
+    for ch in s:
+        if dwidth(r + ch) > n - 2:
+            break
+        r += ch
+    return r + "…"
+
+
+def text(x, y, s, size=12, fill="#333", weight="normal", anchor="start", extra=""):
+    if s == "" or s is None:
+        return
+    add(f'<text x="{x}" y="{y}" font-size="{size}" fill="{fill}" font-weight="{weight}" '
+        f'text-anchor="{anchor}" {extra}>{esc(s)}</text>')
+
+
+def img_path(key):
+    p = CFG.get("images", {}).get(key, "")
+    if p and os.path.exists(os.path.join(HERE, p)):
+        return os.path.join(HERE, p)
+    return None
+
+
+def data_uri(im, fmt="PNG", **kw):
+    buf = io.BytesIO()
+    im.save(buf, fmt, **kw)
+    return f"data:image/{fmt.lower()};base64," + base64.b64encode(buf.getvalue()).decode()
+
+
+def load_image(path, max_size):
+    im = Image.open(path)
+    im.seek(0)
+    im = im.convert("RGBA")
+    im.thumbnail(max_size, Image.LANCZOS)
+    return im
+
+
+# ═════════════════════════════ 미니룸 ═════════════════════════════
+def miniroom(d, bx, by, bw, bh, room=None):
+    R = CFG["room"]
+    I = CFG.get("images", {})
+    room_file, minimi_file = img_path("room"), img_path("minimi")
+    add(f'<clipPath id="room"><rect x="{bx}" y="{by}" width="{bw}" height="{bh}"/></clipPath>')
+    add(f'<g clip-path="url(#room)">')
+
+    if room_file:  # 내 방 그림
+        rc = CFG.get("room_image", {})
+        im, crop, head_h = room
+        im2, sc2, ox, oy = ri.fit(im, crop, bw * 2, bh * 2, rc.get("background", "#fdf1f4"))
+        sc = sc2 / 2
+        add(f'<image x="{bx}" y="{by}" width="{bw}" height="{bh}" href="{data_uri(im2, "JPEG", quality=92)}"/>')
+
+        def to_screen(x, y):
+            return bx + ox / 2 + (x - crop[0]) * sc, by + oy / 2 + (y - crop[1]) * sc
+        cal = rc.get("calendar")
+        if cal and cal.get("label"):
+            tx, ty = to_screen(cal["x"], cal["y"])
+            label = cal["label"].format(month=d["now"].month, year=d["now"].year)
+            fs = max(6, head_h * 0.45)
+            add(f'<text transform="matrix({sc:.4f},{sc*cal.get("slope", .5):.4f},0,{sc:.4f},{tx:.1f},{ty:.1f})" '
+                f'x="{cal["width"]/2:.0f}" y="{head_h*0.78:.0f}" font-size="{fs:.0f}" font-weight="bold" fill="#c2335e" '
+                f'text-anchor="middle">{esc(label)}</text>')
+        bx_, by_ = rc.get("bubble_at", [cal["x"] if cal else 0, cal["y"] if cal else 0])
+        foot_x, foot_y = to_screen(bx_, by_)
+        foot_y += 54
+    else:          # 기본 도트 방
+        im, an = cz.draw(d, CFG.get("room_image", {}).get("background", "#fdf1f4"))
+        add(f'<image x="{bx}" y="{by}" width="{bw}" height="{bh}" style="image-rendering:pixelated" href="{data_uri(im)}"/>')
+        (cx, cy), cw, chh = an["calendar"]
+        label = CFG["room"].get("calendar_label", "{month}월 잔디").format(month=d["now"].month, year=d["now"].year)
+        add(f'<text transform="matrix(1,0.5,0,1,{bx+cx:.1f},{by+cy:.1f})" x="{cw/2:.0f}" y="{chh*0.85:.0f}" '
+            f'font-size="{chh*0.8:.0f}" font-weight="bold" fill="#c2335e" text-anchor="middle">{esc(label)}</text>')
+        foot_x, foot_y = bx + an["bubble"][0], by + an["bubble"][1] + 54
+    # 미니미
+    mh = int(I.get("minimi_height", 64))
+    if minimi_file:
+        im = load_image(minimi_file, (mh * 4, mh * 2))
+        w = int(im.width * mh / im.height)
+        add(f'<image x="{foot_x - w/2:.0f}" y="{foot_y - mh:.0f}" width="{w}" height="{mh}" href="{data_uri(im)}"/>')
+        head_y = foot_y - mh
+    elif room_file:
+        head_y = foot_y - 54
+    else:
+        head_y = foot_y - 54
+
+    # 떠오르는 하트
+    add(f'<g font-size="13" fill="#ff6f91" text-anchor="middle">'
+        f'<text x="{foot_x+24:.0f}" y="{head_y+8:.0f}">♥<animate attributeName="opacity" values="0;1;0" dur="3s" repeatCount="indefinite"/>'
+        f'<animateTransform attributeName="transform" type="translate" values="0 6;0 -10" dur="3s" repeatCount="indefinite"/></text>'
+        f'<text x="{foot_x+34:.0f}" y="{head_y+24:.0f}" font-size="9">♥<animate attributeName="opacity" values="0;1;0" dur="3s" begin="1.5s" repeatCount="indefinite"/>'
+        f'<animateTransform attributeName="transform" type="translate" values="0 6;0 -10" dur="3s" begin="1.5s" repeatCount="indefinite"/></text></g>')
+    # 말풍선
+    if R.get("say"):
+        say = R["say"]
+    elif d["streak"] >= 7:
+        say = R["say_fire"]
+    elif d["today"]:
+        say = R["say_today"]
+    else:
+        say = R["say_rest"]
+    say = say.format(today=d["today"], streak=d["streak"])
+    if say:
+        bw_ = dwidth(say) * 6 + 22
+        bx0 = int(min(foot_x + 26, bx + bw - bw_ - 6))
+        top = int(head_y - 14)
+        add(f'<rect x="{bx0}" y="{top}" width="{bw_}" height="22" rx="11" fill="#fff" stroke="#f48fac"/>'
+            f'<path d="M{bx0+14},{top+22} l-8,9 l15,-9 z" fill="#fff" stroke="#f48fac"/>'
+            f'<rect x="{bx0+13}" y="{top+20}" width="16" height="3" fill="#fff"/>')
+        text(int(bx0 + bw_ / 2), top + 15, say, 11, "#e8607f", "bold", "middle")
+    add("</g>")
+    add(f'<rect x="{bx}" y="{by}" width="{bw}" height="{bh}" fill="none" stroke="#cfd6dc"/>')
+
+
+# ═════════════════════════════ 전체 레이아웃 ═════════════════════════════
+def prepare_room(d):
+    f = img_path("room")
+    if not f:
+        return None, 320
+    rc = CFG.get("room_image", {})
+    room = ri.render(f, rc, d)
+    return room, int(rc.get("box_height", round(436 * room[0].height / room[0].width)))
+
+
+def build(d):
+    C = CFG
+    pf = C["profile"]
+    room, rh = prepare_room(d)
+    D = rh - 226          # 방 그림이 길면 그만큼 전체를 늘린다
+    H = 600 + D
+    add(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" font-family="{FONT}">')
+    add('<defs>'
+        '<pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse">'
+        '<rect width="14" height="14" fill="#f3eef0"/><circle cx="3" cy="3" r="1.4" fill="#f7cfdc"/>'
+        '<circle cx="10" cy="10" r="1.4" fill="#d7e6f3"/></pattern>'
+        '<pattern id="check" width="16" height="16" patternUnits="userSpaceOnUse">'
+        '<rect width="16" height="16" fill="#fff5f8"/><rect width="8" height="8" fill="#ffeaf0"/><rect x="8" y="8" width="8" height="8" fill="#ffeaf0"/></pattern>'
+        '<linearGradient id="ring" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/>'
+        '<stop offset=".5" stop-color="#c9ced3"/><stop offset="1" stop-color="#8f969d"/></linearGradient>'
+        '<linearGradient id="tab" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3aa6c9"/>'
+        '<stop offset="1" stop-color="#1e7fa3"/></linearGradient>'
+        '<clipPath id="photo"><rect x="62" y="130" width="212" height="196"/></clipPath>'
+        '</defs>')
+    add(f'<rect width="{W}" height="{H}" rx="18" fill="url(#dots)"/>')
+    add(f'<rect x="12" y="12" width="814" height="{576+D}" rx="18" fill="#ffffff" stroke="#b9b9b9" stroke-width="2"/>')
+    add(f'<rect x="22" y="22" width="794" height="{556+D}" rx="14" fill="none" stroke="#8f8f8f" stroke-width="1.5" stroke-dasharray="5 4"/>')
+    add(f'<rect x="34" y="66" width="770" height="{500+D}" rx="14" fill="#e6e9ec"/>')
+
+    ty = 92
+    for n, t in enumerate(C["tabs"]["items"][:9]):
+        active = n == 0
+        add(f'<path d="M800,{ty} h66 a8,8 0 0 1 8,8 v24 a8,8 0 0 1 -8,8 h-66 z" fill="{"#ffffff" if active else "url(#tab)"}" '
+            f'stroke="{"#9aa" if active else "#17698a"}"/>')
+        text(838, ty + 25, t, 13 if dwidth(t) <= 6 else 11, "#222" if active else "#ffffff", "bold", "middle")
+        ty += 46
+
+    # 헤더
+    hd = C["header"]
+    today, total = str(d["today"]), str(d["year_total"])
+    x = 46
+    text(x, 52, hd["today"], 10, "#666", "bold", extra='letter-spacing="1"')
+    x += int(dwidth(hd["today"]) * 7.5) + 6
+    text(x, 52, today, 13, "#e8443a", "bold")
+    x += 9 * len(today) + 6
+    text(x, 52, "|", 10, "#999", "bold")
+    x += 10
+    text(x, 52, hd["total"], 10, "#666", "bold", extra='letter-spacing="1"')
+    x += int(dwidth(hd["total"]) * 7.5) + 6
+    text(x, 52, total, 13, "#333", "bold")
+    title_size = 22 if dwidth(pf["title"]) <= 22 else max(14, int(22 * 22 / dwidth(pf["title"])))
+    text(318, 53, pf["title"], title_size, "#2b6fae", "bold", extra='letter-spacing="1"')
+    text(796, 52, pf["url_text"], 11, "#555", anchor="end")
+
+    # 왼쪽 페이지
+    m = C["mood"]
+    mood = m["fixed"] or (m["fire"] if d["streak"] >= 7 else m["coding"] if d["today"] else m["rest"])
+    add(f'<rect x="46" y="78" width="244" height="{476+D}" rx="12" fill="#fff" stroke="#c6cbd0"/>')
+    add('<rect x="62" y="94" width="212" height="26" fill="#fff" stroke="#cfd6dc"/>')
+    text(70, 112, m["label"], 10, "#3a7fc1", "bold", extra='letter-spacing="1"')
+    text(76 + int(dwidth(m["label"]) * 7), 112, "♥ " + mood, 13, "#e8443a", "bold")
+    add('<rect x="252" y="100" width="14" height="14" fill="#fff" stroke="#aaa"/><path d="M255,105 h8 l-4,5 z" fill="#888"/>')
+    photo = img_path("profile")
+    if photo:
+        im = load_image(photo, (636, 588)).convert("RGB")
+        focus = {"left": "xMinYMid", "right": "xMaxYMid", "top": "xMidYMin", "bottom": "xMidYMax"}.get(
+            C.get("images", {}).get("profile_focus", ""), "xMidYMid")
+        add(f'<image x="62" y="130" width="212" height="196" preserveAspectRatio="{focus} slice" clip-path="url(#photo)" '
+            f'href="{data_uri(im, "JPEG", quality=90)}"/>')
+    else:
+        add('<rect x="62" y="130" width="212" height="196" fill="url(#check)"/>')
+        add('<ellipse cx="168" cy="314" rx="62" ry="7" fill="#f6cfdc"/>')
+        add(px.sprite_rects(168 - 84, 136, 7, px.SPROUT_BUNNY, px.BPAL))
+    add('<rect x="62" y="130" width="212" height="196" fill="none" stroke="#dde2e6"/>')
+    for n, line in enumerate(pf["intro"][:4]):
+        text(168, 366 + n * 22, line, 15, "#2f8fc9", anchor="middle")
+    add(f'<line x1="62" y1="{476+D}" x2="274" y2="{476+D}" stroke="#cfd6dc"/>')
+    text(64, 470 + D, C["left"]["menu"], 10, "#3a3a3a", "bold")
+    text(274, 470 + D, d["now"].strftime(C["left"]["updated"]), 9, "#999", anchor="end")
+    text(64, 512 + D, pf["nickname"], 15, "#222", "bold")
+    if pf.get("gender"):
+        nx = 70 + int(dwidth(pf["nickname"]) * 8.5)
+        add(f'<rect x="{nx}" y="{499+D}" width="16" height="16" rx="8" fill="#fff" stroke="#e8695f"/>')
+        text(nx + 8, 512 + D, pf["gender"], 11, "#e8695f", "bold", "middle")
+    text(64, 534 + D, pf["contact"], 12, "#e8873a")
+
+    for y in (170, 200, 430 + D, 460 + D):
+        add(f'<rect x="276" y="{y}" width="56" height="13" rx="6.5" fill="url(#ring)" stroke="#7d848b"/>')
+
+    # 오른쪽 페이지
+    add(f'<rect x="316" y="78" width="480" height="{476+D}" rx="12" fill="#fff" stroke="#c6cbd0"/>')
+    add(f'<rect x="778" y="90" width="12" height="{452+D}" fill="#eef1f3" stroke="#d5dadf"/>'
+        '<rect x="779" y="104" width="10" height="70" fill="#d5dbe0"/>'
+        f'<path d="M781,99 l3,-4 l3,4 z M781,{533+D} l3,4 l3,-4 z" fill="#9aa"/>')
+    nw = C["news"]
+    text(332, 104, nw["title"], 14, "#2b9cc4", "bold")
+    add('<line x1="332" y1="112" x2="560" y2="112" stroke="#cfd6dc"/>')
+    news = d["news"] or [("commit", nw["empty"])]
+    for n, (kind, msg) in enumerate(news[:4]):
+        y = 132 + n * 21
+        tag = nw.get("tag_" + kind, kind)
+        add(f'<rect x="332" y="{y - 13}" width="36" height="17" rx="2" fill="{TAGCOL.get(kind, "#5b8fd0")}"/>')
+        text(350, y, tag, 11 if dwidth(tag) <= 4 else 9, "#fff", "bold", "middle")
+        text(375, y, clip(msg, 30), 13, "#333")
+    st = C["stats"]
+    stats = [(st["repos"], d["repos"]), (st["stars"], d["stars"]), (st["year"], d["year_total"]),
+             (st["streak"], st["streak_value"].format(n=d["streak"]))]
+    for n, (name, val) in enumerate(stats):
+        cx = 578 + (n % 2) * 100
+        y = 134 + (n // 2) * 32
+        text(cx, y, name, 13, "#444")
+        text(cx + 7 * dwidth(name) + 6, y, str(val), 12, "#2b6fae", "bold")
+        add(f'<line x1="{cx}" y1="{y + 10}" x2="{cx + 92}" y2="{y + 10}" stroke="#bbb" stroke-dasharray="2 2"/>')
+    add('<line x1="578" y1="118" x2="770" y2="118" stroke="#bbb" stroke-dasharray="2 2"/>')
+
+    rm = C["room"]
+    x = 332
+    for n, name in enumerate(rm["menu"]):
+        if n:
+            text(x, 222, "|", 12, "#bbb")
+            x += 12
+        text(x, 222, name, 13, "#2b9cc4" if n == rm.get("active", 1) else "#999", "bold")
+        x += int(sum(13 if ord(ch) > 0x2E80 else 7.6 for ch in name)) + 8
+    text(764, 222, rm["note"], 15, "#2b9cc4", "bold", "end")
+    miniroom(d, 332, 232, 436, rh, room)
+    text(332, 476 + D, rm["links"], 11, "#555")
+    if rm["button"]:
+        bw_ = dwidth(rm["button"]) * 6 + 12
+        add(f'<rect x="{768-bw_}" y="{464+D}" width="{bw_}" height="17" rx="2" fill="#bfc5ca"/>')
+        text(768 - bw_ / 2, 476 + D, rm["button"], 10, "#fff", "bold", "middle")
+
+    gb = C["guestbook"]
+    text(332, 506 + D, gb["title"], 14, "#2b9cc4", "bold")
+    add(f'<line x1="332" y1="{514+D}" x2="768" y2="{514+D}" stroke="#cfd6dc"/>')
+    if d["guest"]:
+        msg, who = d["guest"]
+        line = gb["line"].format(msg=clip(msg, 46), who=who)
+    else:
+        line = gb["empty"]
+    text(336, 536 + D, "·  " + line, 12, "#555")
+    add(f'<line x1="332" y1="{545+D}" x2="768" y2="{545+D}" stroke="#ccc" stroke-dasharray="2 2"/>')
+    add("</svg>")
+
+
+def main():
+    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    if "--demo" in sys.argv or not token:
+        if "--demo" not in sys.argv:
+            print("GITHUB_TOKEN 이 없어서 예시 데이터로 그립니다.")
+        data = demo()
+    else:
+        data = fetch(CFG["profile"]["login"], token)
+    build(summarize(data))
+    os.makedirs(os.path.join(HERE, "assets"), exist_ok=True)
+    path = os.path.join(HERE, "assets", "minihompy.svg")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("\n".join(out))
+    print("saved:", path, f"({os.path.getsize(path)//1024} KB)")
+    for name, label in CFG["buttons"].items():
+        svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="110" height="34" viewBox="0 0 110 34" font-family="{FONT}">'
+               '<defs><linearGradient id="t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3aa6c9"/>'
+               '<stop offset="1" stop-color="#1e7fa3"/></linearGradient></defs>'
+               '<rect x="1" y="1" width="108" height="32" rx="8" fill="url(#t)" stroke="#17698a"/>'
+               f'<text x="55" y="22" font-size="13" font-weight="bold" fill="#fff" text-anchor="middle">{esc(label)}</text></svg>')
+        with open(os.path.join(HERE, "assets", f"btn_{name}.svg"), "w", encoding="utf-8") as f:
+            f.write(svg)
+
+
+if __name__ == "__main__":
+    main()

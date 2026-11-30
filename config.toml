@@ -1,0 +1,116 @@
+# ══════════════════════════════════════════════════════════════
+#  MY_PROGRAMMING_ROOM 설정 파일
+#  화면에 나오는 글자는 전부 여기서 바꿀 수 있어요.
+#  따옴표 안의 글자만 바꾸고 저장하면, 깃허브에 올리는 순간 다시 그려져요.
+#  {today} 처럼 중괄호로 된 부분은 실제 숫자/이름으로 바뀌는 자리예요.
+# ══════════════════════════════════════════════════════════════
+
+[profile]
+login     = "HYcho13"                     # 깃허브 아이디 (활동 데이터를 가져올 계정)
+title     = "MY-HOME"         # 맨 위 큰 제목
+url_text  = "https://github.com/HYcho13"  # 오른쪽 위 주소
+nickname  = "HY"                          # 왼쪽 아래 이름
+gender    = "♀"                           # 이름 옆 동그라미 안 글자 (비우면 안 나옴)
+contact   = "github.com/HYcho13"          # 이름 아래 주황색 글자
+intro     = ["오늘도 한 줄씩", "자라는 개발자", "^_^"]   # 사진 아래 소개글 (최대 4줄)
+
+[header]
+today = "TODAY"      # 오늘 잔디 수 앞 글자
+total = "TOTAL"      # 올해 잔디 수 앞 글자
+
+[mood]
+label  = "TODAY IS.."
+fixed  = ""            # 여기에 쓰면 항상 이 기분으로 나와요. 비우면 아래 자동 규칙
+fire   = "불타는중"     # 7일 이상 연속으로 잔디를 심었을 때
+coding = "코딩중"       # 오늘 잔디가 있을 때
+rest   = "휴식중"       # 오늘 잔디가 없을 때
+
+[left]
+menu    = "▸EDIT  ▸HISTORY"
+updated = "update %m.%d %H:%M"   # 업데이트 시각 표시 형식 (%m월 %d일 %H시 %M분)
+
+[tabs]
+items = ["홈", "프로필", "레포", "블로그", "방명록"]   # 오른쪽 탭 (첫 번째가 선택된 탭)
+
+[news]
+title = "Updated news"
+empty = "아직 공개 활동이 없어요. 첫 커밋 기다리는 중!"
+# 태그(색 상자 안 글자)
+tag_commit  = "커밋"
+tag_repo    = "레포"
+tag_pr      = "PR"
+tag_issue   = "이슈"
+tag_star    = "스타"
+tag_release = "출시"
+# 문장 형식
+commit       = "[{repo}] {msg}"
+commit_nomsg = "[{repo}] 코드 업데이트"
+new_repo     = "새 레포 {repo} 오픈!"
+pr_opened    = "{title} 오픈"
+pr_merged    = "{title} 머지"
+issue        = "{title}"
+star         = "{repo} 에 스타 ★"
+release      = "{repo} {tag} 출시"
+
+[stats]
+repos  = "레포"
+stars  = "스타"
+year   = "올해잔디"
+streak = "연속"
+streak_value = "{n}일"
+
+[room]
+menu        = ["Minilife", "Miniroom", "Storyroom"]
+active      = 1                  # menu 에서 파란색으로 강조할 순서 (0부터)
+note        = "♪"
+links       = "▸내 미니룸  ▸미니미설정  ▸미니룸설정"
+button      = "메인설정"
+say         = "오늘도 열공 중 ✎"     # 말풍선에 쓸 말 (비우면 아래 자동 문구 사용)
+say_today   = "오늘 잔디 +{today} ♪"   # 미니미 말풍선 (오늘 잔디가 있을 때)
+say_rest    = "오늘은 쉬는 중~"         # 미니미 말풍선 (없을 때)
+say_fire    = "{streak}일 연속! 불꽃 ♨"  # 7일 이상 연속일 때
+
+[guestbook]
+title   = "What friends say"
+keyword = "방명록"               # 이 단어가 제목에 들어간 이슈를 방명록으로 봐요
+line    = "{msg}  ({who})"
+empty   = "아직 방명록이 없어요. 첫 방명록을 남겨주세요 ♥"
+
+[buttons]   # README 아래 클릭 버튼 글자
+profile   = "♥ 프로필"
+repo      = "▸ 레포"
+blog      = "✎ 블로그"
+guestbook = "✉ 방명록 쓰기"
+
+# ══════════════════════════════════════════════════════════════
+#  내 그림으로 바꾸기 (images 폴더에 파일을 넣으면 자동 적용)
+#  파일이 없으면 기본 픽셀아트가 나와요.
+# ══════════════════════════════════════════════════════════════
+[images]
+profile = "images/profile.png"   # 왼쪽 프로필 사진/그림 (네모, 아무 크기)
+profile_focus = "right"          # 사진이 칸보다 넓을 때 어느 쪽을 보여줄지: left / right / top / bottom / center
+minimi  = "images/minimi.png"    # 방 안의 캐릭터 (배경 투명 PNG 추천). 없으면 캐릭터를 안 그려요
+room    = "images/room.png"      # 미니룸 전체 그림
+minimi_height = 64               # 방 안 캐릭터 높이(px)
+
+# ══════════════════════════════════════════════════════════════
+#  내 방 그림 위에 얹는 것들 (좌표는 room.png 원본 그림의 픽셀 위치)
+# ══════════════════════════════════════════════════════════════
+[room_image]
+# 새 방 그림(images/room.png)을 넣은 뒤 좌표를 맞추면 돼요. 좌표는 room.png 원본 픽셀 기준.
+crop = []                        # 비우면 그림 전체 사용. 일부만 쓰려면 [왼쪽, 위, 오른쪽, 아래]
+remove_outline = false           # 그림 바깥 흰 배경/회색 테두리를 지울지
+background = "#fdf1f4"           # 미니룸 배경색 (그림 비율이 안 맞을 때 남는 부분 색)
+box_height = 320                 # 미니룸 칸 높이(px). 칸 크기는 436 x 320
+bubble_at = [436, 380]           # 말풍선 위치 (캐릭터 머리 위)
+sky_pixel = 4                    # 창밖 하늘 도트 크기
+window_panes = []                # 창문 유리 칸 꼭짓점들 예: [[[x1,y1],[x2,y2],[x3,y3],[x4,y4]], ...]
+
+# [room_image.calendar]          # 달력을 그림 위에 붙이려면 아래 # 을 지우고 위치를 적어요
+# x = 500                        # 달력 왼쪽 위 모서리
+# y = 200
+# width = 200
+# height = 160
+# slope = 0.5                    # 벽 기울기 (오른쪽 벽 0.5, 왼쪽 벽 -0.5, 정면 0)
+# pixel = 4
+# label = "{month}월 잔디"
