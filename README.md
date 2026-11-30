@@ -2,6 +2,9 @@
 
 <img src="./assets/minihompy.svg" alt="Chiikawa House" width="100%">
 
+<!-- BGM -->
+<!-- /BGM -->
+
 <a href="https://github.com/HYcho13"><img src="./assets/btn_profile.svg" alt="프로필"></a>
 <a href="https://github.com/HYcho13?tab=repositories"><img src="./assets/btn_repo.svg" alt="레포"></a>
 <a href="https://github.com/HYcho13"><img src="./assets/btn_blog.svg" alt="블로그"></a>

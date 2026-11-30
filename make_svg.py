@@ -15,6 +15,7 @@ import os
 import random
 import sys
 import tomllib
+import urllib.parse
 import urllib.request
 
 from PIL import Image
@@ -301,6 +302,25 @@ def miniroom(d, bx, by, bw, bh, room=None):
         sc = sc2 / 2
         add(f'<image x="{bx}" y="{by}" width="{bw}" height="{bh}" href="{data_uri(im2, "JPEG", quality=92)}"/>')
 
+        front = None
+        if rc.get("front"):   # 캐릭터보다 앞에 보여야 하는 가구 (책상 등)
+            from PIL import ImageDraw
+            m = Image.new("L", im.size, 0)
+            md = ImageDraw.Draw(m)
+            for sh in rc["front"]:
+                pts = [(x - crop[0], y - crop[1]) for x, y in sh["points"]]
+                if sh.get("shape") == "ellipse":
+                    md.ellipse([pts[0], pts[1]], fill=255)
+                else:
+                    md.polygon(pts, fill=255)
+            fr_im = im.copy()
+            fr_im.putalpha(Image.composite(im.split()[3], m, m))
+            bb = m.getbbox()
+            fr_im = fr_im.crop(bb)
+            fw, fh = round(fr_im.width * sc2), round(fr_im.height * sc2)
+            front = (bx + (ox + bb[0] * sc2) / 2, by + (oy + bb[1] * sc2) / 2, fw / 2, fh / 2,
+                     fr_im.resize((fw, fh), Image.LANCZOS))
+
         def to_screen(x, y):
             return bx + ox / 2 + (x - crop[0]) * sc, by + oy / 2 + (y - crop[1]) * sc
         cal = rc.get("calendar")
@@ -326,20 +346,23 @@ def miniroom(d, bx, by, bw, bh, room=None):
         foot_x, foot_y = bx + an["bubble"][0], by + an["bubble"][1] + 54
     # 미니미
     mh = int(I.get("minimi_height", 64))
+    side = 24   # 캐릭터 오른쪽 끝 (작은 하트 위치)
     if is_anim(minimi_file):
         frames, durs = gif_frames(minimi_file, (mh * 8, mh * 2), trim=True)
         w = frames[0].width * mh / frames[0].height
         add_frames(frames, durs, foot_x - w / 2, foot_y - mh, w, mh)
+        side = w / 2 + 4
         head_y = foot_y - mh
     elif minimi_file:
         im = load_image(minimi_file, (mh * 4, mh * 2))
         w = int(im.width * mh / im.height)
         add(f'<image x="{foot_x - w/2:.0f}" y="{foot_y - mh:.0f}" width="{w}" height="{mh}" href="{data_uri(im)}"/>')
         head_y = foot_y - mh
-    elif room_file:
-        head_y = foot_y - 54
     else:
         head_y = foot_y - 54
+    if room_file and front:
+        fx, fy, fw, fh, fim = front
+        add(f'<image x="{fx:.1f}" y="{fy:.1f}" width="{fw:.1f}" height="{fh:.1f}" href="{data_uri(fim)}"/>')
 
     # 방 전체에 떠다니는 하트
     nh = int(R.get("floating_hearts", 14))
@@ -359,9 +382,9 @@ def miniroom(d, bx, by, bw, bh, room=None):
             f'<animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.15;.75;1" dur="{dur:.1f}s" begin="{begin:.1f}s" repeatCount="indefinite"/></text>')
     # 떠오르는 하트
     add(f'<g font-size="13" fill="#ff6f91" text-anchor="middle">'
-        f'<text x="{foot_x+24:.0f}" y="{head_y+8:.0f}">♥<animate attributeName="opacity" values="0;1;0" dur="3s" repeatCount="indefinite"/>'
+        f'<text x="{foot_x+side:.0f}" y="{head_y+8:.0f}">♥<animate attributeName="opacity" values="0;1;0" dur="3s" repeatCount="indefinite"/>'
         f'<animateTransform attributeName="transform" type="translate" values="0 6;0 -10" dur="3s" repeatCount="indefinite"/></text>'
-        f'<text x="{foot_x+34:.0f}" y="{head_y+24:.0f}" font-size="9">♥<animate attributeName="opacity" values="0;1;0" dur="3s" begin="1.5s" repeatCount="indefinite"/>'
+        f'<text x="{foot_x+side+10:.0f}" y="{head_y+24:.0f}" font-size="9">♥<animate attributeName="opacity" values="0;1;0" dur="3s" begin="1.5s" repeatCount="indefinite"/>'
         f'<animateTransform attributeName="transform" type="translate" values="0 6;0 -10" dur="3s" begin="1.5s" repeatCount="indefinite"/></text></g>')
     # 말풍선
     if R.get("say"):
@@ -552,6 +575,65 @@ def build(d):
     add("</svg>")
 
 
+# ═════════════════════════════ BGM 플레이어 ═════════════════════════════
+def bgm_title(url):
+    """유튜브 링크에서 영상 제목 가져오기 (실패하면 빈 글자)"""
+    try:
+        q = urllib.parse.urlencode({"url": url, "format": "json"})
+        with urllib.request.urlopen("https://www.youtube.com/oembed?" + q, timeout=10) as r:
+            return json.load(r).get("title", "")
+    except Exception:
+        return ""
+
+
+def make_bgm():
+    B = CFG.get("bgm", {})
+    url = B.get("url", "").strip()
+    readme = os.path.join(HERE, "README.md")
+    block = ""
+    if url:
+        title = B.get("title") or bgm_title(url) or "My BGM"
+        label = B.get("label", "BGM")
+        W, H = 460, 58
+        cw = dwidth(title) * 7.2
+        o = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" font-family="{FONT}">',
+             '<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/>'
+             '<stop offset="1" stop-color="#ffe3ec"/></linearGradient>'
+             f'<clipPath id="c"><rect x="96" y="8" width="{W-170}" height="22"/></clipPath></defs>',
+             f'<rect x="1" y="1" width="{W-2}" height="{H-2}" rx="12" fill="url(#g)" stroke="#f48fac" stroke-width="1.5"/>',
+             # 재생 버튼
+             '<circle cx="30" cy="29" r="17" fill="#ff8fab" stroke="#e0607f"/>'
+             '<path d="M25,20 L38,29 L25,38 Z" fill="#fff"/>',
+             f'<rect x="56" y="11" width="34" height="16" rx="8" fill="#2b9cc4"/>'
+             f'<text x="73" y="23" font-size="10" font-weight="bold" fill="#fff" text-anchor="middle">{esc(label)}</text>',
+             # 흐르는 제목
+             f'<g clip-path="url(#c)"><text x="{W-74}" y="24" font-size="13" font-weight="bold" fill="#c2335e">♪ {esc(title)}'
+             f'<animateTransform attributeName="transform" type="translate" values="0 0;{-(W-170+cw+30):.0f} 0" '
+             f'dur="{max(8, (W-170+cw)/40):.1f}s" repeatCount="indefinite"/></text></g>',
+             # 진행 막대
+             f'<rect x="56" y="38" width="{W-130}" height="6" rx="3" fill="#ffd0dd"/>'
+             f'<rect x="56" y="38" width="0" height="6" rx="3" fill="#ff6f91">'
+             f'<animate attributeName="width" values="0;{W-130}" dur="90s" repeatCount="indefinite"/></rect>']
+        # 이퀄라이저
+        for n, (lo, hi, du) in enumerate([(4, 18, .9), (8, 22, .7), (3, 14, 1.1), (6, 20, .8), (4, 16, 1.0)]):
+            x = W - 62 + n * 9
+            o.append(f'<rect x="{x}" y="{44-hi}" width="6" height="{hi}" rx="1" fill="#ff8fab">'
+                     f'<animate attributeName="height" values="{lo};{hi};{lo}" dur="{du}s" repeatCount="indefinite"/>'
+                     f'<animate attributeName="y" values="{44-lo};{44-hi};{44-lo}" dur="{du}s" repeatCount="indefinite"/></rect>')
+        o.append(f'<text x="{W-40}" y="54" font-size="8" fill="#e0607f" text-anchor="middle">{esc(B.get("hint", "click ▶ play"))}</text>')
+        o.append('</svg>')
+        with open(os.path.join(HERE, "assets", "bgm.svg"), "w", encoding="utf-8") as f:
+            f.write("".join(o))
+        block = f'<a href="{esc(url)}"><img src="./assets/bgm.svg" alt="BGM {esc(title)}"></a>\n\n'
+    if os.path.exists(readme):
+        txt = open(readme, encoding="utf-8").read()
+        a, b = "<!-- BGM -->", "<!-- /BGM -->"
+        if a in txt and b in txt:
+            new = txt[:txt.index(a) + len(a)] + "\n" + block + txt[txt.index(b):]
+            if new != txt:
+                open(readme, "w", encoding="utf-8").write(new)
+
+
 def main():
     token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
     if "--demo" in sys.argv or not token:
@@ -566,6 +648,7 @@ def main():
     with open(path, "w", encoding="utf-8") as f:
         f.write("\n".join(out))
     print("saved:", path, f"({os.path.getsize(path)//1024} KB)")
+    make_bgm()
     for name, label in CFG["buttons"].items():
         svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="110" height="34" viewBox="0 0 110 34" font-family="{FONT}">'
                '<defs><linearGradient id="t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3aa6c9"/>'
