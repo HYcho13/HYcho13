@@ -227,6 +227,51 @@ def img_path(key):
     return None
 
 
+def is_anim(path):
+    return bool(path) and path.lower().endswith(".gif") and getattr(Image.open(path), "n_frames", 1) > 1
+
+
+def gif_frames(path, max_size, trim=False):
+    """움직이는 GIF를 프레임 목록으로 (trim=True면 투명한 여백을 잘라냄)"""
+    src = Image.open(path)
+    frames, durs = [], []
+    for n in range(src.n_frames):
+        src.seek(n)
+        frames.append(src.convert("RGBA"))
+        durs.append(max(20, src.info.get("duration", 80) or 80))
+    if trim:
+        box = None
+        for fr in frames:
+            b = fr.split()[3].point(lambda v: 255 if v > 20 else 0).getbbox()
+            if b:
+                box = b if not box else (min(box[0], b[0]), min(box[1], b[1]), max(box[2], b[2]), max(box[3], b[3]))
+        if box:
+            frames = [fr.crop(box) for fr in frames]
+    for fr in frames:
+        fr.thumbnail(max_size, Image.LANCZOS)
+    # 용량 줄이기: 원래 GIF처럼 256색 팔레트로
+    frames = [fr.quantize(256, method=Image.Quantize.FASTOCTREE) for fr in frames]
+    return frames, durs
+
+
+def add_frames(frames, durs, x, y, w, h):
+    """프레임을 번갈아 보여주는 SVG 애니메이션 (깃허브에서도 움직임)"""
+    total, t = sum(durs), 0
+    for n, (fr, du) in enumerate(zip(frames, durs)):
+        a, b = t / total, (t + du) / total
+        t += du
+        if n == 0:
+            vals, keys = "1;0", f"0;{b:.4f}"
+        elif n == len(frames) - 1:
+            vals, keys = "0;1", f"0;{a:.4f}"
+        else:
+            vals, keys = "0;1;0", f"0;{a:.4f};{b:.4f}"
+        add(f'<image x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" preserveAspectRatio="xMidYMax meet" '
+            f'opacity="{1 if n == 0 else 0}" href="{data_uri(fr, "PNG", optimize=True)}">'
+            f'<animate attributeName="opacity" values="{vals}" keyTimes="{keys}" calcMode="discrete" '
+            f'dur="{total/1000:.3f}s" repeatCount="indefinite"/></image>')
+
+
 def data_uri(im, fmt="PNG", **kw):
     buf = io.BytesIO()
     im.save(buf, fmt, **kw)
@@ -269,6 +314,8 @@ def miniroom(d, bx, by, bw, bh, room=None):
         bx_, by_ = rc.get("bubble_at", [cal["x"] if cal else 0, cal["y"] if cal else 0])
         foot_x, foot_y = to_screen(bx_, by_)
         foot_y += 54
+        if rc.get("minimi_at"):
+            foot_x, foot_y = to_screen(*rc["minimi_at"])
     else:          # 기본 도트 방
         im, an = cz.draw(d, CFG.get("room_image", {}).get("background", "#fdf1f4"))
         add(f'<image x="{bx}" y="{by}" width="{bw}" height="{bh}" style="image-rendering:pixelated" href="{data_uri(im)}"/>')
@@ -279,7 +326,12 @@ def miniroom(d, bx, by, bw, bh, room=None):
         foot_x, foot_y = bx + an["bubble"][0], by + an["bubble"][1] + 54
     # 미니미
     mh = int(I.get("minimi_height", 64))
-    if minimi_file:
+    if is_anim(minimi_file):
+        frames, durs = gif_frames(minimi_file, (mh * 8, mh * 2), trim=True)
+        w = frames[0].width * mh / frames[0].height
+        add_frames(frames, durs, foot_x - w / 2, foot_y - mh, w, mh)
+        head_y = foot_y - mh
+    elif minimi_file:
         im = load_image(minimi_file, (mh * 4, mh * 2))
         w = int(im.width * mh / im.height)
         add(f'<image x="{foot_x - w/2:.0f}" y="{foot_y - mh:.0f}" width="{w}" height="{mh}" href="{data_uri(im)}"/>')
@@ -410,37 +462,16 @@ def build(d):
     add('<rect x="252" y="100" width="14" height="14" fill="#fff" stroke="#aaa"/><path d="M255,105 h8 l-4,5 z" fill="#888"/>')
     photo = img_path("profile")
     I = C.get("images", {})
-    if photo and photo.lower().endswith(".gif") and getattr(Image.open(photo), "n_frames", 1) > 1:
+    if is_anim(photo):
         # 움직이는 GIF: 프레임을 하나씩 SVG 애니메이션으로 바꿔서 넣는다 (깃허브에서도 움직임)
         if I.get("profile_bg", "dots") == "dots":
             add('<rect x="62" y="130" width="212" height="196" fill="url(#pinkdots)"/>')
-        src = Image.open(photo)
-        frames, durs = [], []
-        for n in range(src.n_frames):
-            src.seek(n)
-            fr = src.convert("RGBA")
-            fr.thumbnail((424, 392), Image.LANCZOS)
-            frames.append(fr)
-            durs.append(max(20, src.info.get("duration", 80) or 80))
-        total = sum(durs)
+        frames, durs = gif_frames(photo, (424, 392))
         sc = float(I.get("profile_scale", 1.0))
         w_, h_ = 212 * sc, 196 * sc
         x_, y_ = 62 + (212 - w_) / 2, 130 + (196 - h_)
-        t = 0
         add('<g clip-path="url(#photo)">')
-        for n, (fr, du) in enumerate(zip(frames, durs)):
-            a, b = t / total, (t + du) / total
-            t += du
-            if n == 0:
-                vals, keys = "1;0", f"0;{b:.4f}"
-            elif n == len(frames) - 1:
-                vals, keys = "0;1", f"0;{a:.4f}"
-            else:
-                vals, keys = "0;1;0", f"0;{a:.4f};{b:.4f}"
-            add(f'<image x="{x_:.1f}" y="{y_:.1f}" width="{w_:.1f}" height="{h_:.1f}" preserveAspectRatio="xMidYMax meet" '
-                f'opacity="{1 if n == 0 else 0}" href="{data_uri(fr, "PNG", optimize=True)}">'
-                f'<animate attributeName="opacity" values="{vals}" keyTimes="{keys}" calcMode="discrete" '
-                f'dur="{total/1000:.3f}s" repeatCount="indefinite"/></image>')
+        add_frames(frames, durs, x_, y_, w_, h_)
         add("</g>")
     elif photo:
         if I.get("profile_bg", "dots") == "dots":
