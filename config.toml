@@ -15,6 +15,7 @@ contact   = "github.com/HYcho13"          # 이름 아래 주황색 글자
 intro     = ["오늘도 한 줄씩", "자라는 개발자", "^_^"]   # 사진 아래 소개글 (최대 4줄)
 
 [header]
+show  = false        # 미니홈피 왼쪽 위 숫자 (꺼둠: 방문자 수는 README 맨 위 실시간 배지로 표시)
 today = "TODAY"      # 오늘의 작업 수 앞 글자
 total = "TOTAL"      # 올해 작업 수 앞 글자
 

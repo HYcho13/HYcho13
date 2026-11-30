@@ -407,6 +407,18 @@ def miniroom(d, bx, by, bw, bh, room=None):
     add(f'<rect x="{bx}" y="{by}" width="{bw}" height="{bh}" fill="none" stroke="#cfd6dc"/>')
 
 
+def draw_counts(hd, today, total, x):
+    text(x, 52, hd["today"], 10, "#666", "bold", extra='letter-spacing="1"')
+    x += int(dwidth(hd["today"]) * 7.5) + 6
+    text(x, 52, today, 13, "#e8443a", "bold")
+    x += 9 * len(today) + 6
+    text(x, 52, "|", 10, "#999", "bold")
+    x += 10
+    text(x, 52, hd["total"], 10, "#666", "bold", extra='letter-spacing="1"')
+    x += int(dwidth(hd["total"]) * 7.5) + 6
+    text(x, 52, total, 13, "#333", "bold")
+
+
 # ═════════════════════════════ 전체 레이아웃 ═════════════════════════════
 def prepare_room(d):
     f = img_path("room")
@@ -461,15 +473,8 @@ def build(d):
     hd = C["header"]
     today, total = str(d["today"]), str(d["year_total"])
     x = 46
-    text(x, 52, hd["today"], 10, "#666", "bold", extra='letter-spacing="1"')
-    x += int(dwidth(hd["today"]) * 7.5) + 6
-    text(x, 52, today, 13, "#e8443a", "bold")
-    x += 9 * len(today) + 6
-    text(x, 52, "|", 10, "#999", "bold")
-    x += 10
-    text(x, 52, hd["total"], 10, "#666", "bold", extra='letter-spacing="1"')
-    x += int(dwidth(hd["total"]) * 7.5) + 6
-    text(x, 52, total, 13, "#333", "bold")
+    if hd.get("show", True):
+        draw_counts(hd, today, total, x)
     title_size = 22 if dwidth(pf["title"]) <= 22 else max(14, int(22 * 22 / dwidth(pf["title"])))
     text(318, 53, pf["title"], title_size, "#d63d74", "bold", extra='letter-spacing="1"')
     text(796, 52, pf["url_text"], 11, "#555", anchor="end")
