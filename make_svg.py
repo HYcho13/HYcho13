@@ -11,6 +11,7 @@ import base64
 import datetime as dt
 import io
 import json
+import math
 import os
 import random
 import sys
@@ -290,6 +291,82 @@ def load_image(path, max_size):
     return im
 
 
+def window_fx(rc, to_screen, kind):
+    """창문 유리 위 움직이는 효과: 밤=반딧불·반짝이는 별, 낮=반짝이는 해, 아침/노을=일렁임"""
+    if not rc.get("window_fx", True):
+        return
+    panes = rc.get("window_panes") or []
+    if not panes:
+        return
+    polys = [[to_screen(x, y) for x, y in p] for p in panes]
+    add('<clipPath id="glass">' + "".join(
+        '<polygon points="' + " ".join(f"{x:.1f},{y:.1f}" for x, y in p) + '"/>' for p in polys) + '</clipPath>')
+    xs = [x for p in polys for x, _ in p]
+    ys = [y for p in polys for _, y in p]
+    x0, y0, x1, y1 = min(xs), min(ys), max(xs), max(ys)
+    (ax, ay), (bx_, by_) = polys[0][0], polys[0][1]
+    slope = (by_ - ay) / (bx_ - ax) if bx_ != ax else 0
+    ang = math.degrees(math.atan(slope))
+    rnd = random.Random(5)
+
+    def inside():   # 유리 칸 안의 임의의 점
+        p = rnd.choice(polys)
+        u, v = rnd.uniform(.1, .9), rnd.uniform(.1, .9)
+        (tx, ty), (rx, ry), (bx2, by2), (lx, ly) = p
+        top = (tx + (rx - tx) * u, ty + (ry - ty) * u)
+        bot = (lx + (bx2 - lx) * u, ly + (by2 - ly) * u)
+        return top[0] + (bot[0] - top[0]) * v, top[1] + (bot[1] - top[1]) * v
+
+    add('<g clip-path="url(#glass)">')
+    if kind in ("night", "evening"):
+        for n in range(10):   # 반짝이는 별
+            x, y = inside()
+            r = rnd.choice([1.6, 2, 2.6])
+            dur, beg = rnd.uniform(1.6, 3.2), -rnd.uniform(0, 3)
+            add(f'<path d="M{x:.1f},{y-r*2:.1f} L{x+r*.5:.1f},{y-r*.5:.1f} L{x+r*2:.1f},{y:.1f} L{x+r*.5:.1f},{y+r*.5:.1f} '
+                f'L{x:.1f},{y+r*2:.1f} L{x-r*.5:.1f},{y+r*.5:.1f} L{x-r*2:.1f},{y:.1f} L{x-r*.5:.1f},{y-r*.5:.1f} Z" fill="#fff6c8" opacity="0">'
+                f'<animate attributeName="opacity" values="0;1;0" dur="{dur:.1f}s" begin="{beg:.1f}s" repeatCount="indefinite"/></path>')
+        for n in range(7):    # 반딧불
+            x, y = inside()
+            dx, dy = rnd.uniform(-14, 14), rnd.uniform(-12, 6)
+            dur, beg = rnd.uniform(4, 7), -rnd.uniform(0, 6)
+            add(f'<g opacity="0"><circle cx="{x:.1f}" cy="{y:.1f}" r="5" fill="#d8ff5a" opacity=".45"/>'
+                f'<circle cx="{x:.1f}" cy="{y:.1f}" r="2.2" fill="#fbffc0"/>'
+                f'<animateTransform attributeName="transform" type="translate" values="0 0;{dx:.0f} {dy:.0f};{-dx/2:.0f} {dy/2:.0f};0 0" '
+                f'dur="{dur:.1f}s" begin="{beg:.1f}s" repeatCount="indefinite"/>'
+                f'<animate attributeName="opacity" values="0;1;.3;1;0" dur="{dur:.1f}s" begin="{beg:.1f}s" repeatCount="indefinite"/></g>')
+    elif kind == "day":
+        p = polys[-1]   # 오른쪽 칸 위쪽에 해
+        sx, sy = p[0][0] + (p[1][0] - p[0][0]) * .55, p[0][1] + (p[1][1] - p[0][1]) * .55 + 30
+        add(f'<circle cx="{sx:.1f}" cy="{sy:.1f}" r="20" fill="#fff3a0" opacity=".45">'
+            f'<animate attributeName="r" values="17;23;17" dur="3s" repeatCount="indefinite"/>'
+            f'<animate attributeName="opacity" values=".35;.6;.35" dur="3s" repeatCount="indefinite"/></circle>')
+        rays = "".join(f'<rect x="{sx-1.5:.1f}" y="{sy-22:.1f}" width="3" height="6" rx="1.5" fill="#ffd84a" '
+                       f'transform="rotate({a} {sx:.1f} {sy:.1f})"/>' for a in range(0, 360, 45))
+        add(f'<g>{rays}<animateTransform attributeName="transform" type="rotate" values="0 {sx:.1f} {sy:.1f};360 {sx:.1f} {sy:.1f}" '
+            f'dur="12s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;.5;1" dur="1.5s" repeatCount="indefinite"/></g>')
+        add(f'<circle cx="{sx:.1f}" cy="{sy:.1f}" r="11" fill="#ffd84a" stroke="#ffb830" stroke-width="1.5"/>'
+            f'<circle cx="{sx-3:.1f}" cy="{sy-3:.1f}" r="3.5" fill="#fff6c0" opacity=".8"/>')
+        for n in range(4):   # 반짝
+            x, y = sx + rnd.uniform(-30, 30), sy + rnd.uniform(-20, 30)
+            add(f'<path d="M{x:.1f},{y-4:.1f} L{x+1:.1f},{y-1:.1f} L{x+4:.1f},{y:.1f} L{x+1:.1f},{y+1:.1f} L{x:.1f},{y+4:.1f} '
+                f'L{x-1:.1f},{y+1:.1f} L{x-4:.1f},{y:.1f} L{x-1:.1f},{y-1:.1f} Z" fill="#fff" opacity="0">'
+                f'<animate attributeName="opacity" values="0;1;0" dur="{rnd.uniform(1.2, 2.2):.1f}s" begin="{-rnd.uniform(0, 2):.1f}s" repeatCount="indefinite"/></path>')
+    else:   # 아침/새벽/노을: 일렁이는 빛
+        warm = "#fff4e0" if kind in ("morning", "dawn") else "#ffd6b0"
+        h = y1 - y0
+        for n in range(3):
+            yy = y0 + h * (.2 + .3 * n)
+            dur = 6 + n * 1.5
+            add(f'<g transform="skewY({ang:.1f})" opacity=".0"><rect x="{x0-20:.1f}" y="{yy - (x0 * slope):.1f}" width="{x1-x0+40:.1f}" height="{h*.12:.1f}" '
+                f'rx="{h*.06:.1f}" fill="{warm}"/>'
+                f'<animateTransform attributeName="transform" type="translate" values="0 -6;0 8;0 -6" additive="sum" dur="{dur}s" repeatCount="indefinite"/>'
+                f'<animate attributeName="opacity" values=".12;.5;.12" dur="{dur/2:.1f}s" begin="{-n:.0f}s" repeatCount="indefinite"/></g>')
+        add(f'<rect x="{x0:.1f}" y="{y0:.1f}" width="{x1-x0:.1f}" height="{h:.1f}" fill="{warm}" opacity="0">'
+            f'<animate attributeName="opacity" values="0;.22;0" dur="4s" repeatCount="indefinite"/></rect>')
+    add('</g>')
+
+
 # ═════════════════════════════ 미니룸 ═════════════════════════════
 def miniroom(d, bx, by, bw, bh, room=None):
     R = CFG["room"]
@@ -319,6 +396,7 @@ def miniroom(d, bx, by, bw, bh, room=None):
 
         def to_screen(x, y):
             return bx + ox / 2 + (x - crop[0]) * sc, by + oy / 2 + (y - crop[1]) * sc
+        window_fx(rc, to_screen, ri.sky_kind(d["now"].hour))
         cal = rc.get("calendar")
         if cal and cal.get("label"):
             tx, ty = to_screen(cal["x"], cal["y"])
