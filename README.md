@@ -3,7 +3,7 @@
 <img src="./assets/minihompy.svg" alt="Chiikawa House" width="100%">
 
 <!-- BGM -->
-<a href="https://youtu.be/8SoWzkMO1YQ"><img src="./assets/bgm.svg" alt="BGM My BGM"></a>
+<a href="https://youtu.be/8SoWzkMO1YQ"><img src="./assets/bgm.svg" alt="BGM ひとりごつ"></a>
 
 <!-- /BGM -->
 
