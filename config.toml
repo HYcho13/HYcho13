@@ -138,7 +138,7 @@ window_panes = [
 ]
 
 # 창밖 하늘 그림 (한국 시간 기준). 비우면 기본 도트 하늘
-# dawn 4~6시, morning 6~9시, day 9~16시, sunset 16~19시, evening 19~22시, night 22~4시
+# morning 5~11시, day 11~16시, sunset 16~18시, night 그 외
 [room_image.sky_images]
 dawn    = "images/sky/morning.jpg"
 morning = "images/sky/morning.jpg"

@@ -2,7 +2,7 @@ name: 미니홈피 업데이트
 
 on:
   schedule:
-    - cron: "5 * * * *"       # 매시간 (창밖 하늘이 시간에 맞게 바뀜)
+    - cron: "7,27,47 * * * *" # 20분마다 시도 (깃허브가 예약 실행을 자주 건너뛰어서 여러 번 걸어둠)
   workflow_dispatch:           # Actions 탭에서 수동 실행
   push:
     branches: [main]

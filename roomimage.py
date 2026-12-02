@@ -28,18 +28,14 @@ SKIES = {
 
 
 def sky_kind(hour):
-    if 4 <= hour < 6:
-        return "dawn"
-    if 6 <= hour < 9:
+    """한국 시간 기준: 5~11시 아침, 11~16시 낮, 16~18시 노을, 나머지 밤"""
+    if 5 <= hour < 11:
         return "morning"
-    if 9 <= hour < 16:
+    if 11 <= hour < 16:
         return "day"
-    if 16 <= hour < 19:
+    if 16 <= hour < 18:
         return "sunset"
-    if 19 <= hour < 22:
-        return "evening"
     return "night"
-
 
 def sky_from_image(path, w, h, focus=0.5, zoom=1.3):
     """하늘 그림을 창문 크기(w x h)에 맞게 채운다.
