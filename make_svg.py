@@ -356,11 +356,15 @@ def window_fx(rc, to_screen, kind):
         hi = [(-2, -3), (-3, -2), (-2, -2), (-1, -3), (-3, -1)]
         ray1 = [(0, -8), (0, -7), (0, 7), (0, 8), (-8, 0), (-7, 0), (7, 0), (8, 0)]
         ray2 = [(-6, -6), (-5, -5), (5, -5), (6, -6), (-6, 6), (-5, 5), (5, 5), (6, 6)]
+        bob = ";".join(f"0 {-v * P}" for v in (0, 1, 2, 2, 1, 0))   # 도트 한 칸씩 둥실
+        add(f'<g><animateTransform attributeName="transform" type="translate" values="{bob}" calcMode="discrete" '
+            f'dur="3s" repeatCount="indefinite"/>')
         add(f'<path d="{px_path(disk, P, sx, sy)}" fill="#ffd84a"/>'
             f'<path d="{px_path(rim, P, sx, sy)}" fill="#ffb830"/>'
             f'<path d="{px_path(hi, P, sx, sy)}" fill="#fff4b0"/>')
         add(f'<path d="{px_path(ray1, P, sx, sy)}" fill="#ffd84a" opacity="0">{blink(.9, 2, 0, "0.9;0.2;0.9")}</path>'
             f'<path d="{px_path(ray2, P, sx, sy)}" fill="#ffe680" opacity="0">{blink(.9, 2, 0, "0.2;0.9;0.2")}</path>')
+        add('</g>')
         for n in range(2):   # 작은 반짝
             x, y = sx + snap(rnd.uniform(-26, 26)), sy + snap(rnd.uniform(-18, 26))
             add(f'<path d="{px_path([(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)], P, x, y)}" fill="#fff" opacity="0">'
@@ -381,6 +385,28 @@ def window_fx(rc, to_screen, kind):
                 add(f'<g opacity="0"><path d="{px_path(cells, P, snap(x0), snap(y0))}" fill="{warm}"/>'
                     f'<animateTransform attributeName="transform" type="translate" values="0 0;0 {P*2};0 {P*4};0 {P*2}" calcMode="discrete" '
                     f'dur="{dur:.1f}s" repeatCount="indefinite"/>{blink(.22, dur, -k * 2)}</g>')
+    if kind != "night" and rc.get("birds", True):   # 가끔 창밖을 가로지르는 도트 새
+        xs = [x for p in polys for x, _ in p]
+        gx0, gx1 = min(xs) - 12, max(xs) + 12
+        up = [(0, 0), (-1, -1), (-2, -1), (1, -1), (2, -1), (-3, 0), (3, 0)]      # 날개 위
+        dn = [(0, 0), (-1, 0), (1, 0), (-2, 1), (2, 1), (-3, 1), (3, 1)]          # 날개 아래
+        col = "#5a4a6a" if kind != "sunset" else "#4a3048"
+        fly = 4.0                                   # 창문을 지나가는 시간(초)
+        for yfrac, period, start in [(.3, 13, 2), (.55, 19, 9)]:   # (높이, 몇 초마다, 처음 나오는 시각)
+            x0b = snap(gx0)
+            y0b = snap(polys[0][0][1] + (polys[0][3][1] - polys[0][0][1]) * yfrac)
+            pts = []
+            for i in range(0, int((gx1 - gx0) / P) + 1, 2):
+                dx = i * P
+                pts.append(f"{dx} {snap(dx * slope + math.sin(i / 6) * P * 2)}")
+            k = len(pts)
+            keys = ";".join(f"{fly / period * j / (k - 1):.4f}" for j in range(k)) + ";1"
+            vals = ";".join(pts) + ";" + pts[-1]
+            add(f'<g opacity="0"><g>'
+                f'<path d="{px_path(up, P, x0b, y0b)}" fill="{col}"><animate attributeName="opacity" values="1;0" dur=".4s" calcMode="discrete" repeatCount="indefinite"/></path>'
+                f'<path d="{px_path(dn, P, x0b, y0b)}" fill="{col}" opacity="0"><animate attributeName="opacity" values="0;1" dur=".4s" calcMode="discrete" repeatCount="indefinite"/></path>'
+                f'<animateTransform attributeName="transform" type="translate" values="{vals}" keyTimes="{keys}" calcMode="discrete" dur="{period}s" begin="{start}s" repeatCount="indefinite"/></g>'
+                f'<animate attributeName="opacity" values="1;0" keyTimes="0;{fly / period:.4f}" calcMode="discrete" dur="{period}s" begin="{start}s" repeatCount="indefinite"/></g>')
     add('</g>')
 
 # ═════════════════════════════ 미니룸 ═════════════════════════════
