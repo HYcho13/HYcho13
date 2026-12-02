@@ -390,9 +390,9 @@ def window_fx(rc, to_screen, kind):
         gx0, gx1 = min(xs) - 12, max(xs) + 12
         up = [(0, 0), (-1, -1), (-2, -1), (1, -1), (2, -1), (-3, 0), (3, 0)]      # 날개 위
         dn = [(0, 0), (-1, 0), (1, 0), (-2, 1), (2, 1), (-3, 1), (3, 1)]          # 날개 아래
-        col = "#5a4a6a" if kind != "sunset" else "#4a3048"
         fly = 4.0                                   # 창문을 지나가는 시간(초)
-        for yfrac, period, start in [(.3, 13, 2), (.55, 19, 9)]:   # (높이, 몇 초마다, 처음 나오는 시각)
+        cols = rc.get("bird_colors", ["#f06a9a", "#4a90d9"])   # 핑크 새, 파란 새
+        for (yfrac, period, start), col in zip([(.3, 13, 2), (.55, 19, 9)], cols):   # (높이, 몇 초마다, 처음 나오는 시각)
             x0b = snap(gx0)
             y0b = snap(polys[0][0][1] + (polys[0][3][1] - polys[0][0][1]) * yfrac)
             pts = []
