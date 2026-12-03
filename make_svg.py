@@ -296,6 +296,28 @@ def px_path(cells, P, ox, oy):
     return "".join(f"M{ox + cx * P:.0f},{oy + cy * P:.0f}h{P}v{P}h-{P}z" for cx, cy in cells)
 
 
+def star_notes(rc, to_screen):
+    """검은 별(알람시계 위)에서 도트 음표가 퐁퐁 나와 위로 떠오름"""
+    at = rc.get("notes_at")
+    if not at:
+        return
+    P = int(rc.get("fx_pixel", 2))
+    x, y = to_screen(*at)
+    x, y = round(x / P) * P, round(y / P) * P
+    eighth = [(2, 0), (3, 0), (2, 1), (4, 1), (2, 2), (4, 2), (2, 3), (0, 4), (1, 4), (2, 4), (0, 5), (1, 5), (2, 5)]  # ♪
+    double = [(1, 0), (2, 0), (3, 0), (4, 0), (5, 0), (1, 1), (5, 1), (1, 2), (5, 2), (1, 3), (5, 3),
+              (0, 4), (1, 4), (4, 4), (5, 4), (0, 5), (1, 5), (4, 5), (5, 5)]                                         # ♫
+    cols = rc.get("notes_colors", ["#e0578a", "#9b6fd0", "#f48fac"])
+    dur = 3.6
+    for n, (shape, dx) in enumerate([(eighth, 10), (double, 16), (eighth, 6)]):
+        beg = n * dur / 3
+        steps = ";".join(f"{round(dx * t / 5 / P) * P + (P if t % 2 else 0)} {-t * 4 * P}" for t in range(6))
+        add(f'<g opacity="0" shape-rendering="crispEdges"><path d="{px_path(shape, P, x, y)}" fill="{cols[n % len(cols)]}"/>'
+            f'<animateTransform attributeName="transform" type="translate" values="{steps}" calcMode="discrete" '
+            f'dur="{dur}s" begin="{beg:.1f}s" repeatCount="indefinite"/>'
+            f'<animate attributeName="opacity" values="0;1;1;.6;0" keyTimes="0;.1;.6;.85;1" dur="{dur}s" begin="{beg:.1f}s" repeatCount="indefinite"/></g>')
+
+
 def window_fx(rc, to_screen, kind):
     """창문 유리 위 도트 효과: 밤=반짝이는 별·반딧불, 낮=반짝이는 해, 아침/노을=은은한 일렁임"""
     if not rc.get("window_fx", True):
@@ -443,6 +465,7 @@ def miniroom(d, bx, by, bw, bh, room=None):
         def to_screen(x, y):
             return bx + ox / 2 + (x - crop[0]) * sc, by + oy / 2 + (y - crop[1]) * sc
         window_fx(rc, to_screen, ri.sky_kind(d["now"].hour))
+        star_notes(rc, to_screen)
         cal = rc.get("calendar")
         if cal and cal.get("label"):
             tx, ty = to_screen(cal["x"], cal["y"])
