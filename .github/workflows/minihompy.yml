@@ -1,43 +1,65 @@
 name: 미니홈피 업데이트
 
+# 깃허브의 예약 실행(schedule)은 하루 몇 번밖에 안 도는 경우가 많아서,
+# 작업 하나가 약 5시간 동안 10분마다 다시 그리고, 끝나면 자기 자신을 다시 실행해서 이어가요.
+# 그림이 실제로 바뀌었을 때만(시간대·활동·방명록) 저장해요.
+# 멈추고 싶으면 Actions 탭에서 이 워크플로를 Disable 하면 돼요.
+
 on:
   schedule:
-    - cron: "7,27,47 * * * *" # 20분마다 시도 (깃허브가 예약 실행을 자주 건너뛰어서 여러 번 걸어둠)
-  workflow_dispatch:           # Actions 탭에서 수동 실행
+    - cron: "17 */3 * * *"      # 이어달리기가 끊겼을 때 다시 시작시키는 용도
+  workflow_dispatch:            # Actions 탭에서 수동 실행
   push:
     branches: [main]
     paths:
       - "*.py"
-      - "config.toml"          # 글자를 바꾸면 바로 다시 그림
-      - "images/**"            # 그림을 바꾸면 바로 다시 그림
+      - "config.toml"           # 글자를 바꾸면 바로 다시 그림
+      - "images/**"             # 그림을 바꾸면 바로 다시 그림
       - ".github/workflows/minihompy.yml"
   issues:
-    types: [opened, edited]    # 방명록이 달리면 바로 반영
+    types: [opened, edited]     # 방명록이 달리면 바로 반영
 
 permissions:
   contents: write
+  actions: write                # 자기 자신을 다시 실행하기 위해
 
 concurrency:
-  group: minihompy
-  cancel-in-progress: false
+  group: minihompy-${{ github.event_name == 'issues' && 'once' || 'loop' }}
+  cancel-in-progress: true      # 새 실행이 오면 예전 반복은 멈추고 새 것으로 이어감
 
 jobs:
   draw:
     runs-on: ubuntu-latest
+    timeout-minutes: 330
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install pillow
-      - name: 미니홈피 그리기
+      - name: 미니홈피 그리기 (10분마다)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python make_svg.py
-      - name: 바뀐 그림 저장
+          LOOP: ${{ github.event_name == 'issues' && '1' || '30' }}   # 10분 x 30번 = 5시간
         run: |
           git config user.name "minihompy-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets README.md
-          git diff --cached --quiet || git commit -m "미니홈피 업데이트 ♪"
-          git push
+          strip() { grep -v '>update [0-9]' "$1" 2>/dev/null || true; }
+          for i in $(seq 1 "$LOOP"); do
+            git pull -q --rebase origin main || true
+            strip assets/minihompy.svg > /tmp/before.svg
+            python make_svg.py || echo "그리기 실패, 다음 차례에 다시 시도"
+            strip assets/minihompy.svg > /tmp/after.svg
+            if ! cmp -s /tmp/before.svg /tmp/after.svg || [ -n "$(git status --porcelain -- README.md assets/bgm.svg assets/btn_*.svg)" ]; then
+              git add assets README.md
+              git commit -q -m "미니홈피 업데이트 ♪" && { git push -q || { git pull -q --rebase origin main && git push -q; }; } || true
+            else
+              git checkout -q -- assets README.md 2>/dev/null || true
+            fi
+            if [ "$i" -lt "$LOOP" ]; then sleep 600; fi
+          done
+      - name: 이어달리기 (다시 실행)
+        if: github.event_name != 'issues'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run minihompy.yml --ref main -R "${{ github.repository }}"
