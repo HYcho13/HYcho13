@@ -308,14 +308,15 @@ def star_notes(rc, to_screen):
     double = [(1, 0), (2, 0), (3, 0), (4, 0), (5, 0), (1, 1), (5, 1), (1, 2), (5, 2), (1, 3), (5, 3),
               (0, 4), (1, 4), (4, 4), (5, 4), (0, 5), (1, 5), (4, 5), (5, 5)]                                         # ♫
     cols = rc.get("notes_colors", ["#e0578a", "#9b6fd0", "#f48fac"])
-    dur = 3.6
+    dur = 4.8
     for n, (shape, dx) in enumerate([(eighth, 10), (double, 16), (eighth, 6)]):
         beg = n * dur / 3
-        steps = ";".join(f"{round(dx * t / 5 / P) * P + (P if t % 2 else 0)} {-t * 4 * P}" for t in range(6))
+        # 부드럽게: 좌우로 살랑이며 천천히 위로 (도트 모양은 그대로, 움직임만 매끄럽게)
+        pts = ";".join(f"{dx * t / 8 + math.sin(t * 1.2 + n) * 3:.1f} {-t * 6:.1f}" for t in range(9))
         add(f'<g opacity="0" shape-rendering="crispEdges"><path d="{px_path(shape, P, x, y)}" fill="{cols[n % len(cols)]}"/>'
-            f'<animateTransform attributeName="transform" type="translate" values="{steps}" calcMode="discrete" '
-            f'dur="{dur}s" begin="{beg:.1f}s" repeatCount="indefinite"/>'
-            f'<animate attributeName="opacity" values="0;1;1;.6;0" keyTimes="0;.1;.6;.85;1" dur="{dur}s" begin="{beg:.1f}s" repeatCount="indefinite"/></g>')
+            f'<animateTransform attributeName="transform" type="translate" values="{pts}" calcMode="spline" '
+            f'keySplines="{";".join([".4 0 .6 1"] * 8)}" dur="{dur}s" begin="{beg:.1f}s" repeatCount="indefinite"/>'
+            f'<animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.15;.65;1" dur="{dur}s" begin="{beg:.1f}s" repeatCount="indefinite"/></g>')
 
 
 def window_fx(rc, to_screen, kind):
