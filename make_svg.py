@@ -414,7 +414,7 @@ def miniroom(d, bx, by, bw, bh, room=None):
     if room_file:  # 내 방 그림
         rc = CFG.get("room_image", {})
         im, crop, head_h = room
-        cols = rc.get("background_colors", ["#ffe3ee", "#e8e0ff", "#dff4ff", "#e3fbef", "#fff1dc"])
+        cols = rc.get("background_colors", ["#ffe0ea", "#ffe6d2"])
         if cols:   # 방 뒤 파스텔 그라데이션 (천천히 흐름)
             stops = "".join(f'<stop offset="{n / len(cols):.3f}" stop-color="{c}"/>' for n, c in enumerate(cols + cols[:1]))
             add(f'<linearGradient id="roombg" x1="0" y1="0" x2="1" y2=".6" spreadMethod="reflect">{stops}'
