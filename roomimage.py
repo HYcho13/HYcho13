@@ -223,7 +223,7 @@ def fit(room, crop, box_w, box_h, bg):
     """잘라낸 방 그림을 미니룸 칸(box_w x box_h) 가운데에 맞춘다"""
     sc = min(box_w / room.width, box_h / room.height)
     rw, rh = round(room.width * sc), round(room.height * sc)
-    canvas = Image.new("RGBA", (box_w, box_h), rgb(bg) + (255,))
+    canvas = Image.new("RGBA", (box_w, box_h), rgb(bg) + (255,) if bg else (0, 0, 0, 0))   # bg 가 없으면 투명
     ox, oy = (box_w - rw) // 2, box_h - rh
     canvas.alpha_composite(room.resize((rw, rh), Image.LANCZOS), (ox, oy))
-    return canvas.convert("RGB"), sc, ox, oy
+    return (canvas.convert("RGB") if bg else canvas), sc, ox, oy

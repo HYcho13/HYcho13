@@ -353,17 +353,11 @@ def window_fx(rc, to_screen, kind):
         disk = [(cx, cy) for cx in range(-R, R + 1) for cy in range(-R, R + 1) if cx * cx + cy * cy <= R * R + 1]
         rim = [(cx, cy) for cx, cy in disk if (cx + 1) ** 2 + cy ** 2 > R * R + 1 or (cx - 1) ** 2 + cy ** 2 > R * R + 1
                or cx ** 2 + (cy + 1) ** 2 > R * R + 1 or cx ** 2 + (cy - 1) ** 2 > R * R + 1]
-        hi = [(-2, -3), (-3, -2), (-2, -2), (-1, -3), (-3, -1)]
-        ray1 = [(0, -8), (0, -7), (0, 7), (0, 8), (-8, 0), (-7, 0), (7, 0), (8, 0)]
-        ray2 = [(-6, -6), (-5, -5), (5, -5), (6, -6), (-6, 6), (-5, 5), (5, 5), (6, 6)]
         bob = ";".join(f"0 {-v * P}" for v in (0, 1, 2, 2, 1, 0))   # 도트 한 칸씩 둥실
         add(f'<g><animateTransform attributeName="transform" type="translate" values="{bob}" calcMode="discrete" '
             f'dur="3s" repeatCount="indefinite"/>')
         add(f'<path d="{px_path(disk, P, sx, sy)}" fill="#ffd84a"/>'
-            f'<path d="{px_path(rim, P, sx, sy)}" fill="#ffb830"/>'
-            f'<path d="{px_path(hi, P, sx, sy)}" fill="#fff4b0"/>')
-        add(f'<path d="{px_path(ray1, P, sx, sy)}" fill="#ffd84a" opacity="0">{blink(.9, 2, 0, "0.9;0.2;0.9")}</path>'
-            f'<path d="{px_path(ray2, P, sx, sy)}" fill="#ffe680" opacity="0">{blink(.9, 2, 0, "0.2;0.9;0.2")}</path>')
+            f'<path d="{px_path(rim, P, sx, sy)}" fill="#ffb830"/>')
         add('</g>')
         for n in range(2):   # 작은 반짝
             x, y = sx + snap(rnd.uniform(-26, 26)), sy + snap(rnd.uniform(-18, 26))
@@ -420,9 +414,19 @@ def miniroom(d, bx, by, bw, bh, room=None):
     if room_file:  # 내 방 그림
         rc = CFG.get("room_image", {})
         im, crop, head_h = room
-        im2, sc2, ox, oy = ri.fit(im, crop, bw * 2, bh * 2, rc.get("background", "#fdf1f4"))
+        cols = rc.get("background_colors", ["#ffe3ee", "#e8e0ff", "#dff4ff", "#e3fbef", "#fff1dc"])
+        if cols:   # 방 뒤 파스텔 그라데이션 (천천히 흐름)
+            stops = "".join(f'<stop offset="{n / len(cols):.3f}" stop-color="{c}"/>' for n, c in enumerate(cols + cols[:1]))
+            add(f'<linearGradient id="roombg" x1="0" y1="0" x2="1" y2=".6" spreadMethod="reflect">{stops}'
+                f'<animateTransform attributeName="gradientTransform" type="translate" values="0 0;1 0;0 0" dur="16s" repeatCount="indefinite"/>'
+                f'</linearGradient>')
+            add(f'<rect x="{bx}" y="{by}" width="{bw}" height="{bh}" fill="url(#roombg)"/>')
+            im2, sc2, ox, oy = ri.fit(im, crop, bw * 2, bh * 2, None)
+            add(f'<image x="{bx}" y="{by}" width="{bw}" height="{bh}" href="{data_uri(im2.quantize(256, method=Image.Quantize.FASTOCTREE), "PNG", optimize=True)}"/>')
+        else:
+            im2, sc2, ox, oy = ri.fit(im, crop, bw * 2, bh * 2, rc.get("background", "#fdf1f4"))
+            add(f'<image x="{bx}" y="{by}" width="{bw}" height="{bh}" href="{data_uri(im2, "JPEG", quality=92)}"/>')
         sc = sc2 / 2
-        add(f'<image x="{bx}" y="{by}" width="{bw}" height="{bh}" href="{data_uri(im2, "JPEG", quality=92)}"/>')
 
         front = None
         mask_file = rc.get("front_mask") and os.path.join(HERE, rc["front_mask"])
