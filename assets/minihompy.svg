@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 736" width="900" height="736" font-family="'Dotum','돋움','Gulim','굴림','Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 714" width="900" height="714" font-family="'Dotum','돋움','Gulim','굴림','Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',sans-serif">
 <defs><pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#f3eef0"/><circle cx="3" cy="3" r="1.4" fill="#f7cfdc"/><circle cx="10" cy="10" r="1.4" fill="#d7e6f3"/></pattern><pattern id="check" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#fff5f8"/><rect width="8" height="8" fill="#ffeaf0"/><rect x="8" y="8" width="8" height="8" fill="#ffeaf0"/></pattern><linearGradient id="ring" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#c9ced3"/><stop offset="1" stop-color="#8f969d"/></linearGradient><linearGradient id="tab" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f27aa0"/><stop offset="1" stop-color="#d9467a"/></linearGradient><pattern id="pinkdots" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#ffe6ee"/><rect x="2" y="2" width="3" height="3" fill="#ffc4d6"/><rect x="8" y="8" width="3" height="3" fill="#ffd3e0"/></pattern><clipPath id="photo"><rect x="62" y="130" width="212" height="196"/></clipPath></defs>
-<rect width="900" height="736" rx="18" fill="url(#dots)"/>
-<rect x="12" y="12" width="814" height="712" rx="18" fill="#ffffff" stroke="#b9b9b9" stroke-width="2"/>
-<rect x="22" y="22" width="794" height="692" rx="14" fill="none" stroke="#8f8f8f" stroke-width="1.5" stroke-dasharray="5 4"/>
-<rect x="34" y="66" width="770" height="636" rx="14" fill="#e6e9ec"/>
+<rect width="900" height="714" rx="18" fill="url(#dots)"/>
+<rect x="12" y="12" width="814" height="690" rx="18" fill="#ffffff" stroke="#b9b9b9" stroke-width="2"/>
+<rect x="22" y="22" width="794" height="670" rx="14" fill="none" stroke="#8f8f8f" stroke-width="1.5" stroke-dasharray="5 4"/>
+<rect x="34" y="66" width="770" height="614" rx="14" fill="#e6e9ec"/>
 <path d="M800,92 h66 a8,8 0 0 1 8,8 v24 a8,8 0 0 1 -8,8 h-66 z" fill="#ffffff" stroke="#9aa"/>
 <text x="838" y="117" font-size="13" fill="#222" font-weight="bold" text-anchor="middle" >홈</text>
 <path d="M800,138 h66 a8,8 0 0 1 8,8 v24 a8,8 0 0 1 -8,8 h-66 z" fill="url(#tab)" stroke="#b8335f"/>
@@ -21,7 +21,7 @@
 <text x="157" y="52" font-size="13" fill="#333" font-weight="bold" text-anchor="start" >261</text>
 <text x="318" y="53" font-size="22" fill="#d63d74" font-weight="bold" text-anchor="start" letter-spacing="1">Chiikawa House♥</text>
 <text x="796" y="52" font-size="11" fill="#555" font-weight="normal" text-anchor="end" >https://github.com/HYcho13</text>
-<rect x="46" y="78" width="244" height="612" rx="12" fill="#fff" stroke="#c6cbd0"/>
+<rect x="46" y="78" width="244" height="590" rx="12" fill="#fff" stroke="#c6cbd0"/>
 <rect x="62" y="94" width="212" height="26" fill="#fff" stroke="#cfd6dc"/>
 <text x="70" y="112" font-size="10" fill="#e0578a" font-weight="bold" text-anchor="start" letter-spacing="1">TODAY IS..</text>
 <text x="146" y="112" font-size="13" fill="#e8443a" font-weight="bold" text-anchor="start" >♥ 휴식중</text>
@@ -57,19 +57,19 @@
 <text x="168" y="366" font-size="15" fill="#e0679a" font-weight="normal" text-anchor="middle" >오늘도 한 줄씩</text>
 <text x="168" y="388" font-size="15" fill="#e0679a" font-weight="normal" text-anchor="middle" >자라는 개발자</text>
 <text x="168" y="410" font-size="15" fill="#e0679a" font-weight="normal" text-anchor="middle" >^_^</text>
-<line x1="62" y1="612" x2="274" y2="612" stroke="#cfd6dc"/>
-<text x="64" y="606" font-size="10" fill="#3a3a3a" font-weight="bold" text-anchor="start" >▸EDIT  ▸HISTORY</text>
-<text x="274" y="606" font-size="9" fill="#999" font-weight="normal" text-anchor="end" >update 12.22 18:04</text>
-<text x="64" y="648" font-size="15" fill="#222" font-weight="bold" text-anchor="start" >Poop-Machine</text>
-<rect x="172" y="635" width="16" height="16" rx="8" fill="#fff" stroke="#e8695f"/>
-<text x="180" y="648" font-size="11" fill="#e8695f" font-weight="bold" text-anchor="middle" >♀</text>
-<text x="64" y="670" font-size="12" fill="#e8873a" font-weight="normal" text-anchor="start" >github.com/HYcho13</text>
+<line x1="62" y1="590" x2="274" y2="590" stroke="#cfd6dc"/>
+<text x="64" y="584" font-size="10" fill="#3a3a3a" font-weight="bold" text-anchor="start" >▸EDIT  ▸HISTORY</text>
+<text x="274" y="584" font-size="9" fill="#999" font-weight="normal" text-anchor="end" >update 12.23 00:17</text>
+<text x="64" y="626" font-size="15" fill="#222" font-weight="bold" text-anchor="start" >Poop-Machine</text>
+<rect x="172" y="613" width="16" height="16" rx="8" fill="#fff" stroke="#e8695f"/>
+<text x="180" y="626" font-size="11" fill="#e8695f" font-weight="bold" text-anchor="middle" >♀</text>
+<text x="64" y="648" font-size="12" fill="#e8873a" font-weight="normal" text-anchor="start" >github.com/HYcho13</text>
 <rect x="276" y="170" width="56" height="13" rx="6.5" fill="url(#ring)" stroke="#7d848b"/>
 <rect x="276" y="200" width="56" height="13" rx="6.5" fill="url(#ring)" stroke="#7d848b"/>
-<rect x="276" y="566" width="56" height="13" rx="6.5" fill="url(#ring)" stroke="#7d848b"/>
-<rect x="276" y="596" width="56" height="13" rx="6.5" fill="url(#ring)" stroke="#7d848b"/>
-<rect x="316" y="78" width="480" height="612" rx="12" fill="#fff" stroke="#c6cbd0"/>
-<rect x="778" y="90" width="12" height="588" fill="#eef1f3" stroke="#d5dadf"/><rect x="779" y="104" width="10" height="70" fill="#d5dbe0"/><path d="M781,99 l3,-4 l3,4 z M781,669 l3,4 l3,-4 z" fill="#9aa"/>
+<rect x="276" y="544" width="56" height="13" rx="6.5" fill="url(#ring)" stroke="#7d848b"/>
+<rect x="276" y="574" width="56" height="13" rx="6.5" fill="url(#ring)" stroke="#7d848b"/>
+<rect x="316" y="78" width="480" height="590" rx="12" fill="#fff" stroke="#c6cbd0"/>
+<rect x="778" y="90" width="12" height="566" fill="#eef1f3" stroke="#d5dadf"/><rect x="779" y="104" width="10" height="70" fill="#d5dbe0"/><path d="M781,99 l3,-4 l3,4 z M781,647 l3,4 l3,-4 z" fill="#9aa"/>
 <text x="332" y="104" font-size="14" fill="#e0578a" font-weight="bold" text-anchor="start" >Updated news</text>
 <line x1="332" y1="112" x2="560" y2="112" stroke="#cfd6dc"/>
 <rect x="332" y="119" width="36" height="17" rx="2" fill="#9b6fd0"/>
@@ -177,6 +177,4 @@
 <line x1="332" y1="628" x2="768" y2="628" stroke="#cfd6dc"/>
 <text x="336" y="650" font-size="12" fill="#555" font-weight="normal" text-anchor="start" >·  저는 똥 만드는 기계 입니다</text>
 <line x1="332" y1="659" x2="768" y2="659" stroke="#ccc" stroke-dasharray="2 2"/>
-<text x="336" y="672" font-size="12" fill="#555" font-weight="normal" text-anchor="start" >·  웅닝  (sooyeon0o0)</text>
-<line x1="332" y1="681" x2="768" y2="681" stroke="#ccc" stroke-dasharray="2 2"/>
 </svg>
